@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Антикитерский Механизм — Интерактивный Симулятор</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bronze-dark: #1c1915;
+            --bronze-panel: #26211a;
+            --bronze-border: #5c4b32;
+            --brass-light: #d4af37;
+            --brass-mid: #a68236;
+            --patina: #4a7c6f;
+        }
+
+        body {
+            background-color: #11100e;
+            color: #e6dcc8;
+            font-family: 'Inter', sans-serif;
+            background-image: 
+                linear-gradient(rgba(92, 75, 50, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(92, 75, 50, 0.08) 1px, transparent 1px);
+            background-size: 28px 28px;
+            overflow-x: hidden;
+        }
+
+        .font-antique {
+            font-family: 'Cinzel', serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .bronze-card {
+            background: linear-gradient(145deg, #252019 0%, #191611 100%);
+            border: 1px solid #4d3f2b;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(212, 175, 55, 0.15);
+        }
+
+        .tab-btn {
+            transition: all 0.25s ease;
+            border: 1px solid #4d3f2b;
+            background: #1d1914;
+            color: #a89982;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(180deg, #4f3e26 0%, #332717 100%);
+            border-color: #d4af37;
+            color: #f5e6c4;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+        }
+
+        .btn-mech {
+            background: linear-gradient(180deg, #362c1e 0%, #241d14 100%);
+            border: 1px solid #695335;
+            color: #e8d8b5;
+            transition: all 0.15s ease;
+        }
+
+        .btn-mech:hover {
+            border-color: #d4af37;
+            background: linear-gradient(180deg, #473926 0%, #2e2519 100%);
+        }
+
+        .btn-mech:active {
+            transform: translateY(1px);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            background: #332a1d;
+            border: 1px solid #5c4b32;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #f3d266 0%, #9e7828 100%);
+            border: 1px solid #fff3c4;
+            margin-top: -7px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.8);
+        }
+
+        #crank-container {
+            touch-action: none;
+            user-select: none;
+        }
+
+        .eclipse-alert {
+            animation: pulseEclipse 1.5s infinite;
+        }
+
+        @keyframes pulseEclipse {
+            0%, 100% { box-shadow: 0 0 8px rgba(220, 38, 38, 0.4); border-color: #ef4444; }
+            50% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.9); border-color: #fca5a5; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Верхняя панель -->
+    <header class="border-b border-[#4d3f2b] bg-[#16130f]/95 backdrop-blur-md px-4 py-3 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full border border-[#d4af37] flex items-center justify-center bg-[#261f16] shadow-inner shrink-0">
+                    <svg class="w-6 h-6 text-[#d4af37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <circle cx="12" cy="12" r="9"/>
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="ui-title" class="font-antique text-base sm:text-xl font-bold tracking-wider text-[#f2dfb6]">АНТИКИТЕРСКИЙ МЕХАНИЗМ</h1>
+                    <p id="ui-subtitle" class="text-xs text-[#9c8c74]">Цифровой кинематический симулятор • Реконструкция II в. до н. э.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <!-- Переключатель режимов отображения -->
+                <div class="flex flex-wrap justify-center gap-2" id="view-tabs">
+                    <button data-mode="front" class="tab-btn active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                        <span>☀️</span> <span id="tab-front-label">Передняя панель</span>
+                    </button>
+                    <button data-mode="back" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                        <span>🌑</span> <span id="tab-back-label">Задняя панель</span>
+                    </button>
+                    <button data-mode="xray" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                        <span>⚙️</span> <span id="tab-xray-label">Кинематический рентген</span>
+                    </button>
+                </div>
+
+                <!-- Селектор 14 языков -->
+                <div class="relative flex items-center">
+                    <label for="lang-select" class="sr-only">Language</label>
+                    <select id="lang-select" aria-label="Language" class="bg-[#1d1914] text-[#e8d8b5] border border-[#5c4b32] hover:border-[#d4af37] focus:border-[#d4af37] focus:outline-none rounded-lg px-2.5 py-2 text-xs sm:text-sm font-medium cursor-pointer transition">
+                        <option value="ru">🇷🇺 Русский</option>
+                        <option value="uk">🇺🇦 Українська</option>
+                        <option value="en">🇬🇧 English</option>
+                        <option value="el">🇬🇷 Ελληνικά</option>
+                        <option value="es">🇪🇸 Español</option>
+                        <option value="fr">🇫🇷 Français</option>
+                        <option value="de">🇩🇪 Deutsch</option>
+                        <option value="it">🇮🇹 Italiano</option>
+                        <option value="pt">🇵🇹 Português</option>
+                        <option value="pl">🇵🇱 Polski</option>
+                        <option value="tr">🇹🇷 Türkçe</option>
+                        <option value="ar">🇸🇦 العربية</option>
+                        <option value="zh">🇨🇳 中文</option>
+                        <option value="ja">🇯🇵 日本語</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основная рабочая область -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        
+        <!-- Левая колонка: Интерактивный Canvas -->
+        <section class="lg:col-span-7 bronze-card rounded-2xl p-3 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2 px-1 gap-2">
+                <span id="view-title" class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#d4af37]">
+                    Передняя панель: Зодиак, Солнце, Луна и 5 планет
+                </span>
+                <span class="text-xs font-mono-tech text-[#8a7a63] shrink-0" id="gear-ratio-badge">
+                    Ось b1 → Коаксиальные трубки
+                </span>
+            </div>
+
+            <!-- Контейнер адаптивного Canvas -->
+            <div id="canvas-wrapper" class="relative w-full aspect-square max-h-[640px] mx-auto rounded-xl bg-[#12100d] border border-[#3d3121] flex items-center justify-center overflow-hidden">
+                <canvas id="mechCanvas"></canvas>
+                
+                <!-- Легенда рентгена -->
+                <div id="xray-legend" class="hidden absolute bottom-2.5 left-2.5 right-2.5 bg-[#171410]/90 backdrop-blur-sm border border-[#5c4b32] rounded-lg p-2.5 text-[11px] sm:text-xs text-[#d6c7ad] grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#e5b842] shrink-0"></span><span id="leg-b1">Привод b1</span></div>
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#52a896] shrink-0"></span><span id="leg-epi">Эпициклы планет</span></div>
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#e06c53] shrink-0"></span><span id="leg-pin">Pin & Slot</span></div>
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#8b9bb4] shrink-0"></span><span id="leg-saros">Редуктор Сароса</span></div>
+                </div>
+            </div>
+
+            <p id="view-description" class="mt-2.5 text-xs text-[#a6957c] leading-relaxed px-1">
+                Внешнее кольцо — 365-дневный египетский календарь (подвижное для учёта високосных лет), внутреннее — 12 знаков Зодиака. Стрелки показывают истинную эклиптическую долготу Солнца, Луны (с вращающимся шариком фаз) и пяти планет на эпициклах.
+            </p>
+        </section>
+
+        <!-- Правая колонка: Телеметрия и Привод -->
+        <aside class="lg:col-span-5 flex flex-col gap-4">
+
+            <!-- Индикатор затмений -->
+            <div id="eclipse-banner" class="bronze-card rounded-2xl p-3.5 border border-[#4d3f2b] transition-all">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div id="eclipse-icon" class="w-9 h-9 rounded-full bg-[#241e16] border border-[#5c4b32] flex items-center justify-center text-lg shrink-0">
+                            🔭
+                        </div>
+                        <div>
+                            <div id="ui-eclipse-monitor" class="text-[11px] uppercase tracking-wider text-[#9c8c74]">Монитор Затмений (Сарос)</div>
+                            <div id="eclipse-status" class="text-sm font-semibold text-[#e6dcc8]">Нет активного затмения</div>
+                        </div>
+                    </div>
+                    <span id="eclipse-glyph-code" class="font-mono-tech text-xs px-2 py-1 rounded bg-[#14110d] border border-[#3d3121] text-[#8a7a63] shrink-0">
+                        ---
+                    </span>
+                </div>
+            </div>
+
+            <!-- Астрономическая телеметрия -->
+            <div class="bronze-card rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-[#3d3121] pb-2">
+                    <h2 id="ui-telemetry-title" class="text-xs font-bold uppercase tracking-wider text-[#d4af37]">Телеметрия и Календари</h2>
+                    <span id="olympiad-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#2b3b36] text-[#7ad1bc] border border-[#4a7c6f]">
+                        Олимпиада: Год 1 из 4
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                    <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                        <div id="ui-lbl-gregorian" class="text-[#8a7a63] mb-0.5">Григорианская дата</div>
+                        <div id="tele-gregorian" class="font-mono-tech font-semibold text-sm text-[#f2dfb6]">12 мая 178 до н.э.</div>
+                    </div>
+                    <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                        <div id="ui-lbl-ancient" class="text-[#8a7a63] mb-0.5">Античный (Коринфский)</div>
+                        <div id="tele-ancient" class="font-semibold text-sm text-[#d4af37]">Панемос, День 14</div>
+                    </div>
+                    <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                        <div id="ui-lbl-moonphase" class="text-[#8a7a63] mb-0.5">Фаза Луны</div>
+                        <div class="flex items-center justify-between gap-1">
+                            <span id="tele-moon-phase" class="font-mono-tech font-semibold text-sm text-[#e6dcc8]">50.0%</span>
+                            <span id="tele-moon-name" class="text-[11px] text-[#7ad1bc]">Растущая</span>
+                        </div>
+                    </div>
+                    <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                        <div id="ui-lbl-anomaly" class="text-[#8a7a63] mb-0.5">Аномалия Луны</div>
+                        <div id="tele-anomaly" class="font-mono-tech font-semibold text-sm text-[#e08a53]">+0.0°</div>
+                    </div>
+                </div>
+
+                <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                    <div class="text-[11px] text-[#8a7a63] mb-1.5 flex justify-between gap-2">
+                        <span id="ui-lbl-ecliptic">Положение на эклиптике</span>
+                        <span id="tele-metonic">Метонов цикл: 1/19</span>
+                    </div>
+                    <div id="planets-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 text-[11px] font-mono-tech"></div>
+                </div>
+            </div>
+
+            <!-- Привод и управление временем -->
+            <div class="bronze-card rounded-2xl p-4 space-y-4">
+                <div class="flex items-center justify-between border-b border-[#3d3121] pb-2">
+                    <h2 id="ui-drive-title" class="text-xs font-bold uppercase tracking-wider text-[#d4af37]">Привод Механизма</h2>
+                    <span id="crank-turns" class="font-mono-tech text-xs text-[#9c8c74]">Оборотов b1: 0.00</span>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <!-- Виртуальная приводная рукоятка -->
+                    <div class="flex flex-col items-center shrink-0">
+                        <div id="crank-container" class="w-24 h-24 rounded-full bg-[#14110d] border-2 border-[#5c4b32] relative flex items-center justify-center cursor-grab active:cursor-grabbing shadow-inner">
+                            <svg id="crank-svg" class="w-full h-full" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="42" fill="none" stroke="#33291c" stroke-width="2" stroke-dasharray="4 4"/>
+                                <circle cx="50" cy="50" r="10" fill="#3d3121" stroke="#d4af37" stroke-width="1.5"/>
+                                <g id="crank-arm">
+                                    <rect x="47" y="14" width="6" height="36" rx="3" fill="url(#brassGrad)"/>
+                                    <circle cx="50" cy="14" r="9" fill="#d4af37" stroke="#fff2c2" stroke-width="1.5"/>
+                                    <circle cx="50" cy="14" r="3.5" fill="#4a391e"/>
+                                </g>
+                                <defs>
+                                    <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#8c6b26"/>
+                                        <stop offset="50%" stop-color="#e3c15c"/>
+                                        <stop offset="100%" stop-color="#78591c"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+                        <span id="ui-drag-hint" class="text-[10px] text-[#8a7a63] mt-1">Вращайте мышью</span>
+                    </div>
+
+                    <!-- Кнопки воспроизведения и слайдер скорости -->
+                    <div class="flex-1 space-y-3">
+                        <div class="flex gap-2">
+                            <button id="btn-play-pause" class="flex-1 btn-mech py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2">
+                                <span id="play-icon">▶</span> <span id="play-text">Запустить привод</span>
+                            </button>
+                            <button id="btn-reset" class="btn-mech py-2.5 px-3 rounded-xl text-xs" title="Сбросить к эпохе калибровки">
+                                ↺
+                            </button>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span id="ui-speed-title" class="text-[#9c8c74]">Скорость вращения:</span>
+                                <span id="speed-label" class="font-mono-tech text-[#d4af37]">15 дн/с</span>
+                            </div>
+                            <input id="speed-slider" type="range" min="-60" max="120" value="15" step="1" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Дискретные шаги -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="btn-step-day" data-step="1" class="step-btn btn-mech py-2 px-2 rounded-lg text-xs font-medium">+1 день</button>
+                    <button id="btn-step-month" data-step="29.53059" class="step-btn btn-mech py-2 px-2 rounded-lg text-xs font-medium">+1 лун. мес.</button>
+                    <button id="btn-step-year" data-step="365.2422" class="step-btn btn-mech py-2 px-2 rounded-lg text-xs font-medium">+1 год</button>
+                </div>
+
+                <!-- Переход к затмению -->
+                <button id="btn-next-eclipse" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#3a281d] via-[#593524] to-[#3a281d] border border-[#c96a42] text-[#ffd7c2] hover:brightness-110 transition flex items-center justify-center gap-2 shadow-md">
+                    <span>🌒</span> <span id="ui-next-eclipse">Перейти к ближайшему затмению</span>
+                </button>
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        /**
+         * СЛОВАРЬ ЛОКАЛИЗАЦИИ (14 ЯЗЫКОВ)
+         * Изолированный слой перевода UI и подписей без изменения кинематики и расчётов
+         */
+        const I18N = {
+            ru: {
+                pageTitle: 'Антикитерский Механизм — Интерактивный Симулятор',
+                title: 'АНТИКИТЕРСКИЙ МЕХАНИЗМ',
+                subtitle: 'Цифровой кинематический симулятор • Реконструкция II в. до н. э.',
+                tabFront: 'Передняя панель',
+                tabBack: 'Задняя панель',
+                tabXray: 'Кинематический рентген',
+                legB1: 'Привод b1',
+                legEpi: 'Эпициклы планет',
+                legPin: 'Pin & Slot',
+                legSaros: 'Редуктор Сароса',
+                eclipseMonitor: 'Монитор Затмений (Сарос)',
+                noEclipse: 'Нет активного затмения',
+                solarEclipse: 'СОЛНЕЧНОЕ ЗАТМЕНИЕ (Η)',
+                lunarEclipse: 'ЛУННОЕ ЗАТМЕНИЕ (Σ)',
+                doubleEclipse: 'ДВОЙНОЕ ЗАТМЕНИЕ (Σ Η)',
+                glyphLabel: 'Глиф',
+                monthShort: 'Мес.',
+                telemetryTitle: 'Телеметрия и Календари',
+                olympiadFmt: (y) => `Олимпиада: Год ${y} из 4`,
+                olympiadGames: '🏛 ОЛИМПИЙСКИЕ ИГРЫ!',
+                lblGregorian: 'Григорианская дата',
+                lblAncient: 'Античный (Коринфский)',
+                dayWord: 'День',
+                lblMoonPhase: 'Фаза Луны',
+                moonNew: 'Новолуние',
+                moonWaxing: 'Растущая',
+                moonFull: 'Полнолуние',
+                moonWaning: 'Убывающая',
+                lblAnomaly: 'Аномалия Луны',
+                fast: 'быстро',
+                slow: 'медленно',
+                lblEcliptic: 'Положение на эклиптике',
+                metonicFmt: (y) => `Метонов цикл: ${y}/19`,
+                driveTitle: 'Привод Механизма',
+                turnsFmt: (t) => `Оборотов b1: ${t}`,
+                dragHint: 'Вращайте мышью',
+                playStart: 'Запустить привод',
+                playPause: 'Пауза',
+                resetTitle: 'Сбросить к эпохе калибровки',
+                speedTitle: 'Скорость вращения:',
+                speedUnit: 'дн/с',
+                stepDay: '+1 день',
+                stepMonth: '+1 лун. мес.',
+                stepYear: '+1 год',
+                nextEclipse: 'Перейти к ближайшему затмению',
+                bce: 'до н.э.',
+                ce: 'г. н.э.',
+                monthsGreg: ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+                corinthian: ['Фойникайос', 'Кранейос', 'Ланотропиос', 'Маханейос', 'Додекатейос', 'Эвклейос', 'Артемисиос', 'Псидрейос', 'Гамейлиос', 'Агрианиос', 'Панемос', 'Апеллайос'],
+                sun: 'Солнце',
+                moon: 'Луна',
+                planets: ['Меркурий', 'Венера', 'Марс', 'Юпитер', 'Сатурн'],
+                viewFrontTitle: 'Передняя панель: Зодиак, Солнце, Луна и 5 планет',
+                viewFrontBadge: 'Ось b1 → Коаксиальные трубки',
+                viewFrontDesc: 'Внешнее кольцо — 365-дневный египетский календарь (подвижное для учёта високосных лет), внутреннее — 12 знаков Зодиака. Стрелки показывают истинную эклиптическую долготу Солнца, Луны (с вращающимся шариком фаз) и пяти планет на эпициклах.',
+                viewBackTitle: 'Задняя панель: Спирали Метона, Сароса и Олимпиады',
+                viewBackBadge: 'Редукторы 235/19 и 223/19',
+                viewBackDesc: 'Верхняя 5-витковая спираль отображает 19-летний Метонов календарный цикл и 4-летний цикл Олимпийских игр. Нижняя 4-витковая спираль Сароса предсказывает солнечные (Η) и лунные (Σ) затмения.',
+                viewXrayTitle: 'Кинематический рентген: Бронзовые передачи и Pin-and-Slot',
+                viewXrayBadge: '37 шестерён • Треугольные зубцы',
+                viewXrayDesc: 'Вращение боковой рукоятки через коронную шестерню a1 приводит в движение главное колесо b1, эпициклы планет, понижающие редукторы спиралей и эксцентриковый узел Pin-and-Slot для переменной скорости Луны.',
+                canvasMetonic: 'МЕТОНОВ ЦИКЛ (19 ЛЕТ / 235 МЕС.)',
+                canvasGames: 'ИГРЫ (4 ГОДА)',
+                canvasGamesLabels: ['ОЛИМП', 'НЕМЕЯ', 'ИСТМ', 'ПИФИЯ'],
+                canvasSaros: 'ЦИКЛ САРОСА (18 ЛЕТ / 223 МЕС.)',
+                canvasExeligmos: 'ЭКСЕЛИГМОС',
+                canvasExLabels: ['0 ч', '+8 ч', '+16 ч'],
+                canvasEclipseLegend: '● Σ — Лунное затмение    ● Η — Солнечное затмение',
+                xrayB1: 'b1 (Главное колесо, 224з)',
+                xrayPin: 'k1/k2 Pin & Slot (Луна)',
+                xrayMeton: 'Вал Метона (19л)',
+                xraySaros: 'Вал Сароса (223м)'
+            },
+            uk: {
+                pageTitle: 'Антикітерський Механізм — Інтерактивний Симулятор',
+                title: 'АНТИКІТЕРСЬКИЙ МЕХАНІЗМ',
+                subtitle: 'Цифровий кінематичний симулятор • Реконструкція II ст. до н. е.',
+                tabFront: 'Передня панель',
+                tabBack: 'Задня панель',
+                tabXray: 'Кінематичний рентген',
+                legB1: 'Привід b1',
+                legEpi: 'Епіцикли планет',
+                legPin: 'Pin & Slot',
+                legSaros: 'Редуктор Сароса',
+                eclipseMonitor: 'Монітор Затемнень (Сарос)',
+                noEclipse: 'Немає активного затемнення',
+                solarEclipse: 'СОНЯЧНЕ ЗАТЕМНЕННЯ (Η)',
+                lunarEclipse: 'МІСЯЧНЕ ЗАТЕМНЕННЯ (Σ)',
+                doubleEclipse: 'ПОДВІЙНЕ ЗАТЕМНЕННЯ (Σ Η)',
+                glyphLabel: 'Гліф',
+                monthShort: 'Міс.',
+                telemetryTitle: 'Телеметрія та Календарі',
+                olympiadFmt: (y) => `Олімпіада: Рік ${y} із 4`,
+                olympiadGames: '🏛 ОЛІМПІЙСЬКІ ІГРИ!',
+                lblGregorian: 'Григоріанська дата',
+                lblAncient: 'Античний (Коринфський)',
+                dayWord: 'День',
+                lblMoonPhase: 'Фаза Місяця',
+                moonNew: 'Молодик',
+                moonWaxing: 'Зростаючий',
+                moonFull: 'Повня',
+                moonWaning: 'Спадний',
+                lblAnomaly: 'Аномалія Місяця',
+                fast: 'швидко',
+                slow: 'повільно',
+                lblEcliptic: 'Положення на екліптиці',
+                metonicFmt: (y) => `Метонів цикл: ${y}/19`,
+                driveTitle: 'Привід Механізму',
+                turnsFmt: (t) => `Обертів b1: ${t}`,
+                dragHint: 'Обертайте мишею',
+                playStart: 'Запустити привід',
+                playPause: 'Пауза',
+                resetTitle: 'Скинути до епохи калібрування',
+                speedTitle: 'Швидкість обертання:',
+                speedUnit: 'дн/с',
+                stepDay: '+1 день',
+                stepMonth: '+1 міс. цикл',
+                stepYear: '+1 рік',
+                nextEclipse: 'Перейти до найближчого затемнення',
+                bce: 'до н.е.',
+                ce: 'р. н.е.',
+                monthsGreg: ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'],
+                corinthian: ['Фойнікайос', 'Кранейос', 'Ланотропіос', 'Маханейос', 'Додекатейос', 'Евклейос', 'Артемісіос', 'Псідрейос', 'Гамейліос', 'Агріаніос', 'Панемос', 'Апеллайос'],
+                sun: 'Сонце',
+                moon: 'Місяць',
+                planets: ['Меркурій', 'Венера', 'Марс', 'Юпітер', 'Сатурн'],
+                viewFrontTitle: 'Передня панель: Зодіак, Сонце, Місяць і 5 планет',
+                viewFrontBadge: 'Вісь b1 → Коаксіальні трубки',
+                viewFrontDesc: 'Зовнішнє кільце — 365-денний єгипетський календар (рухоме для обліку високосних років), внутрішнє — 12 знаків Зодіаку. Стрілки показують істинну екліптичну довготу Сонця, Місяця та п’яти планет на епіциклах.',
+                viewBackTitle: 'Задня панель: Спіралі Метона, Сароса та Олімпіади',
+                viewBackBadge: 'Редуктори 235/19 та 223/19',
+                viewBackDesc: 'Верхня 5-виткова спіраль відображає 19-річний Метонів календарний цикл і 4-річний цикл Олімпійських ігор. Нижня 4-виткова спіраль Сароса передбачає сонячні (Η) та місячні (Σ) затемнення.',
+                viewXrayTitle: 'Кінематичний рентген: Бронзові передачі та Pin-and-Slot',
+                viewXrayBadge: '37 шестерень • Трикутні зубці',
+                viewXrayDesc: 'Обертання бічної ручки через коронну шестерню a1 приводить у рух головне колесо b1, епіцикли планет, знижувальні редуктори спіралей та ексцентриковий вузол Pin-and-Slot для змінної швидкості Місяця.',
+                canvasMetonic: 'МЕТОНІВ ЦИКЛ (19 РОКІВ / 235 МІС.)',
+                canvasGames: 'ІГРИ (4 РОКИ)',
+                canvasGamesLabels: ['ОЛІМП', 'НЕМЕЯ', 'ІСТМ', 'ПІФІЯ'],
+                canvasSaros: 'ЦИКЛ САРОСА (18 РОКІВ / 223 МІС.)',
+                canvasExeligmos: 'ЕКСЕЛІГМОС',
+                canvasExLabels: ['0 год', '+8 год', '+16 год'],
+                canvasEclipseLegend: '● Σ — Місячне затемнення    ● Η — Сонячне затемнення',
+                xrayB1: 'b1 (Головне колесо, 224з)',
+                xrayPin: 'k1/k2 Pin & Slot (Місяць)',
+                xrayMeton: 'Вал Метона (19р)',
+                xraySaros: 'Вал Сароса (223м)'
+            },
+            en: {
+                pageTitle: 'Antikythera Mechanism — Interactive Simulator',
+                title: 'ANTIKYTHERA MECHANISM',
+                subtitle: 'Digital Kinematic Simulator • 2nd Century BCE Reconstruction',
+                tabFront: 'Front Dial',
+                tabBack: 'Back Dials',
+                tabXray: 'Kinematic X-Ray',
+                legB1: 'Main Drive b1',
+                legEpi: 'Planetary Epicycles',
+                legPin: 'Pin & Slot',
+                legSaros: 'Saros Gear Train',
+                eclipseMonitor: 'Eclipse Monitor (Saros)',
+                noEclipse: 'No active eclipse',
+                solarEclipse: 'SOLAR ECLIPSE (Η)',
+                lunarEclipse: 'LUNAR ECLIPSE (Σ)',
+                doubleEclipse: 'DOUBLE ECLIPSE (Σ Η)',
+                glyphLabel: 'Glyph',
+                monthShort: 'Mo.',
+                telemetryTitle: 'Telemetry & Calendars',
+                olympiadFmt: (y) => `Olympiad: Year ${y} of 4`,
+                olympiadGames: '🏛 OLYMPIC GAMES!',
+                lblGregorian: 'Gregorian Date',
+                lblAncient: 'Ancient (Corinthian)',
+                dayWord: 'Day',
+                lblMoonPhase: 'Lunar Phase',
+                moonNew: 'New Moon',
+                moonWaxing: 'Waxing',
+                moonFull: 'Full Moon',
+                moonWaning: 'Waning',
+                lblAnomaly: 'Lunar Anomaly',
+                fast: 'fast',
+                slow: 'slow',
+                lblEcliptic: 'Ecliptic Longitudes',
+                metonicFmt: (y) => `Metonic Cycle: ${y}/19`,
+                driveTitle: 'Mechanism Drive',
+                turnsFmt: (t) => `b1 Turns: ${t}`,
+                dragHint: 'Drag to crank',
+                playStart: 'Run Drive',
+                playPause: 'Pause',
+                resetTitle: 'Reset to calibration epoch',
+                speedTitle: 'Drive Speed:',
+                speedUnit: 'd/s',
+                stepDay: '+1 Day',
+                stepMonth: '+1 Syn. Mo.',
+                stepYear: '+1 Year',
+                nextEclipse: 'Jump to Next Eclipse',
+                bce: 'BCE',
+                ce: 'CE',
+                monthsGreg: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                corinthian: ['Phoinikaios', 'Kraneios', 'Lanotropios', 'Machaneios', 'Dodekateios', 'Eukleios', 'Artemisios', 'Psydreios', 'Gameilios', 'Agrianios', 'Panemos', 'Apellaios'],
+                sun: 'Sun',
+                moon: 'Moon',
+                planets: ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'],
+                viewFrontTitle: 'Front Dial: Zodiac, Sun, Moon & 5 Planets',
+                viewFrontBadge: 'Axis b1 → Coaxial Tubes',
+                viewFrontDesc: 'Outer ring is the 365-day Egyptian calendar (movable for leap years); inner ring shows the 12 Zodiac signs. Pointers indicate true ecliptic longitudes of the Sun, Moon (with rotating phase sphere), and five epicyclic planets.',
+                viewBackTitle: 'Back Dials: Metonic, Saros & Olympiad Spirals',
+                viewBackBadge: '235/19 & 223/19 Reductions',
+                viewBackDesc: 'Upper 5-turn spiral tracks the 19-year Metonic calendar cycle and the 4-year Panhellenic Games dial. Lower 4-turn Saros spiral predicts solar (Η) and lunar (Σ) eclipses.',
+                viewXrayTitle: 'Kinematic X-Ray: Bronze Gear Train & Pin-and-Slot',
+                viewXrayBadge: '37 Gears • Triangular Teeth',
+                viewXrayDesc: 'Turning the side crank drives main wheel b1 via crown gear a1, powering planetary epicycles, spiral reduction trains, and the eccentric Pin-and-Slot mechanism for variable lunar velocity.',
+                canvasMetonic: 'METONIC CYCLE (19 YRS / 235 MO.)',
+                canvasGames: 'GAMES (4 YRS)',
+                canvasGamesLabels: ['OLYMP', 'NEMEA', 'ISTHM', 'PYTHIA'],
+                canvasSaros: 'SAROS CYCLE (18 YRS / 223 MO.)',
+                canvasExeligmos: 'EXELIGMOS',
+                canvasExLabels: ['0 h', '+8 h', '+16 h'],
+                canvasEclipseLegend: '● Σ — Lunar Eclipse    ● Η — Solar Eclipse',
+                xrayB1: 'b1 (Main Wheel, 224t)',
+                xrayPin: 'k1/k2 Pin & Slot (Moon)',
+                xrayMeton: 'Metonic Arbor (19y)',
+                xraySaros: 'Saros Arbor (223m)'
+            },
+            el: {
+                pageTitle: 'Μηχανισμός των Αντικυθήρων — Διαδραστικός Προσομοιωτής',
+                title: 'ΜΗΧΑΝΙΣΜΟΣ ΤΩΝ ΑΝΤΙΚΥΘΗΡΩΝ',
+                subtitle: 'Ψηφιακός Κινηματικός Προσομοιωτής • Ανακατασκευή 2ου αι. π.Χ.',
+                tabFront: 'Πρόσθια Όψη',
+                tabBack: 'Οπίσθια Όψη',
+                tabXray: 'Κινηματική Ακτινογραφία',
+                legB1: 'Κύριος τροχός b1',
+                legEpi: 'Επίκυκλοι πλανητών',
+                legPin: 'Pin & Slot',
+                legSaros: 'Μειωτήρας Σάρου',
+                eclipseMonitor: 'Παρακολούθηση Εκλείψεων (Σάρος)',
+                noEclipse: 'Καμία ενεργή έκλειψη',
+                solarEclipse: 'ΗΛΙΑΚΗ ΕΚΛΕΙΨΗ (Η)',
+                lunarEclipse: 'ΣΕΛΗΝΙΑΚΗ ΕΚΛΕΙΨΗ (Σ)',
+                doubleEclipse: 'ΔΙΠΛΗ ΕΚΛΕΙΨΗ (Σ Η)',
+                glyphLabel: 'Γλύφος',
+                monthShort: 'Μήν.',
+                telemetryTitle: 'Τηλεμετρία & Ημερολόγια',
+                olympiadFmt: (y) => `Ολυμπιάδα: Έτος ${y} από 4`,
+                olympiadGames: '🏛 ΟΛΥΜΠΙΑΚΟΙ ΑΓΩΝΕΣ!',
+                lblGregorian: 'Γρηγοριανή Ημερομηνία',
+                lblAncient: 'Αρχαίο (Κορινθιακό)',
+                dayWord: 'Ημέρα',
+                lblMoonPhase: 'Φάση Σελήνης',
+                moonNew: 'Νέα Σελήνη',
+                moonWaxing: 'Αύξουσα',
+                moonFull: 'Πανσέληνος',
+                moonWaning: 'Φθίνουσα',
+                lblAnomaly: 'Ανωμαλία Σελήνης',
+                fast: 'ταχεία',
+                slow: 'βραδεία',
+                lblEcliptic: 'Εκλειπτικό Μήκος',
+                metonicFmt: (y) => `Μετωνικός κύκλος: ${y}/19`,
+                driveTitle: 'Κίνηση Μηχανισμού',
+                turnsFmt: (t) => `Περιστροφές b1: ${t}`,
+                dragHint: 'Περιστρέψτε με το ποντίκι',
+                playStart: 'Εκκίνηση',
+                playPause: 'Παύση',
+                resetTitle: 'Επαναφορά στην εποχή βαθμονόμησης',
+                speedTitle: 'Ταχύτητα:',
+                speedUnit: 'ημ/δ',
+                stepDay: '+1 Ημέρα',
+                stepMonth: '+1 Συν. Μήνας',
+                stepYear: '+1 Έτος',
+                nextEclipse: 'Μετάβαση στην επόμενη έκλειψη',
+                bce: 'π.Χ.',
+                ce: 'μ.Χ.',
+                monthsGreg: ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
+                corinthian: ['Φοινικαίος', 'Κράνειος', 'Λανοτρόπιος', 'Μαχάνειος', 'Δωδεκάτειος', 'Εύκλειος', 'Αρτεμίσιος', 'Ψυδρεύς', 'Γαμείλιος', 'Αγριάνιος', 'Πάνεμος', 'Απελλαίος'],
+                sun: 'Ήλιος',
+                moon: 'Σελήνη',
+                planets: ['Ερμής', 'Αφροδίτη', 'Άρης', 'Δίας', 'Κρόνος'],
+                viewFrontTitle: 'Πρόσθια Όψη: Ζωδιακός, Ήλιος, Σελήνη & 5 Πλανήτες',
+                viewFrontBadge: 'Άξονας b1 → Ομοαξονικοί σωλήνες',
+                viewFrontDesc: 'Ο εξωτερικός δακτύλιος είναι το αιγυπτιακό ημερολόγιο 365 ημερών και ο εσωτερικός τα 12 ζώδια. Οι δείκτες δείχνουν το εκλειπτικό μήκος του Ηλίου, της Σελήνης και των πέντε πλανητών.',
+                viewBackTitle: 'Οπίσθια Όψη: Σπείρες Μέτωνος, Σάρου & Ολυμπιάδων',
+                viewBackBadge: 'Υποπολλαπλασιασμοί 235/19 & 223/19',
+                viewBackDesc: 'Η άνω σπείρα 5 στροφών δείχνει τον 19ετή Μετωνικό κύκλο και τους Πανελλήνιους Αγώνες. Η κάτω σπείρα Σάρου προβλέπει ηλιακές (Η) και σεληνιακές (Σ) εκλείψεις.',
+                viewXrayTitle: 'Κινηματική Ακτινογραφία: Χάλκινα Γρανάζια & Pin-and-Slot',
+                viewXrayBadge: '37 Γρανάζια • Τριγωνικοί οδόντες',
+                viewXrayDesc: 'Η περιστροφή της χειρολαβής κινεί τον κύριο τροχό b1, τους επίκυκλους των πλανητών και τον έκκεντρο μηχανισμό Pin-and-Slot για την ανώμαλη κίνηση της Σελήνης.',
+                canvasMetonic: 'ΜΕΤΩΝΙΚΟΣ ΚΥΚΛΟΣ (19 ΕΤΗ / 235 ΜΗΝ.)',
+                canvasGames: 'ΑΓΩΝΕΣ (4 ΕΤΗ)',
+                canvasGamesLabels: ['ΟΛΥΜΠ', 'ΝΕΜΕΑ', 'ΙΣΘΜ', 'ΠΥΘΙΑ'],
+                canvasSaros: 'ΚΥΚΛΟΣ ΣΑΡΟΥ (18 ΕΤΗ / 223 ΜΗΝ.)',
+                canvasExeligmos: 'ΕΞΕΛΙΓΜΟΣ',
+                canvasExLabels: ['0 ω', '+8 ω', '+16 ω'],
+                canvasEclipseLegend: '● Σ — Σεληνιακή Έκλειψη    ● Η — Ηλιακή Έκλειψη',
+                xrayB1: 'b1 (Κύριος τροχός, 224οδ)',
+                xrayPin: 'k1/k2 Pin & Slot (Σελήνη)',
+                xrayMeton: 'Άξονας Μέτωνος (19ετ)',
+                xraySaros: 'Άξονας Σάρου (223μ)'
+            },
+            es: {
+                pageTitle: 'Mecanismo de Anticitera — Simulador Interactivo',
+                title: 'MECANISMO DE ANTICITERA',
+                subtitle: 'Simulador Cinemático Digital • Reconstrucción del siglo II a. C.',
+                tabFront: 'Panel Frontal',
+                tabBack: 'Panel Trasero',
+                tabXray: 'Rayos X Cinemáticos',
+                legB1: 'Rueda b1',
+                legEpi: 'Epiciclos planetarios',
+                legPin: 'Pin & Slot',
+                legSaros: 'Reductor Saros',
+                eclipseMonitor: 'Monitor de Eclipses (Saros)',
+                noEclipse: 'Sin eclipse activo',
+                solarEclipse: 'ECLIPSE SOLAR (Η)',
+                lunarEclipse: 'ECLIPSE LUNAR (Σ)',
+                doubleEclipse: 'ECLIPSE DOBLE (Σ Η)',
+                glyphLabel: 'Glifo',
+                monthShort: 'Mes',
+                telemetryTitle: 'Telemetría y Calendarios',
+                olympiadFmt: (y) => `Olimpiada: Año ${y} de 4`,
+                olympiadGames: '🏛 ¡JUEGOS OLÍMPICOS!',
+                lblGregorian: 'Fecha Gregoriana',
+                lblAncient: 'Antiguo (Corintio)',
+                dayWord: 'Día',
+                lblMoonPhase: 'Fase Lunar',
+                moonNew: 'Luna Nueva',
+                moonWaxing: 'Creciente',
+                moonFull: 'Luna Llena',
+                moonWaning: 'Menguante',
+                lblAnomaly: 'Anomalía Lunar',
+                fast: 'rápida',
+                slow: 'lenta',
+                lblEcliptic: 'Posición en la eclíptica',
+                metonicFmt: (y) => `Ciclo Metónico: ${y}/19`,
+                driveTitle: 'Accionamiento del Mecanismo',
+                turnsFmt: (t) => `Vueltas b1: ${t}`,
+                dragHint: 'Arrastre para girar',
+                playStart: 'Iniciar motor',
+                playPause: 'Pausa',
+                resetTitle: 'Restablecer a la época de calibración',
+                speedTitle: 'Velocidad de giro:',
+                speedUnit: 'd/s',
+                stepDay: '+1 Día',
+                stepMonth: '+1 Mes sin.',
+                stepYear: '+1 Año',
+                nextEclipse: 'Ir al próximo eclipse',
+                bce: 'a. C.',
+                ce: 'd. C.',
+                monthsGreg: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+                corinthian: ['Foinikaios', 'Kraneios', 'Lanotropios', 'Machaneios', 'Dodekateios', 'Eukleios', 'Artemisios', 'Psydreios', 'Gameilios', 'Agrianios', 'Panemos', 'Apellaios'],
+                sun: 'Sol',
+                moon: 'Luna',
+                planets: ['Mercurio', 'Venus', 'Marte', 'Júpiter', 'Saturno'],
+                viewFrontTitle: 'Panel Frontal: Zodíaco, Sol, Luna y 5 Planetas',
+                viewFrontBadge: 'Eje b1 → Tubos coaxiales',
+                viewFrontDesc: 'El anillo exterior es el calendario egipcio de 365 días (móvil para años bisiestos) y el interior muestra los 12 signos del Zodíaco. Las agujas indican la longitud eclíptica del Sol, la Luna y cinco planetas.',
+                viewBackTitle: 'Panel Trasero: Espirales de Metón, Saros y Olimpiadas',
+                viewBackBadge: 'Reductores 235/19 y 223/19',
+                viewBackDesc: 'La espiral superior de 5 vueltas muestra el ciclo metónico de 19 años y los Juegos Panhelénicos. La espiral inferior de Saros predice eclipses solares (Η) y lunares (Σ).',
+                viewXrayTitle: 'Rayos X Cinemáticos: Engranajes de Bronce y Pin-and-Slot',
+                viewXrayBadge: '37 Engranajes • Dientes triangulares',
+                viewXrayDesc: 'La manivela lateral impulsa la rueda principal b1, los epiciclos planetarios, los reductores de espiral y el mecanismo excéntrico Pin-and-Slot para la velocidad variable de la Luna.',
+                canvasMetonic: 'CICLO METÓNICO (19 AÑOS / 235 MES.)',
+                canvasGames: 'JUEGOS (4 AÑOS)',
+                canvasGamesLabels: ['OLIMP', 'NEMEA', 'ISTMO', 'PITIA'],
+                canvasSaros: 'CICLO DE SAROS (18 AÑOS / 223 MES.)',
+                canvasExeligmos: 'EXELIGMOS',
+                canvasExLabels: ['0 h', '+8 h', '+16 h'],
+                canvasEclipseLegend: '● Σ — Eclipse Lunar    ● Η — Eclipse Solar',
+                xrayB1: 'b1 (Rueda principal, 224d)',
+                xrayPin: 'k1/k2 Pin & Slot (Luna)',
+                xrayMeton: 'Eje Metón (19a)',
+                xraySaros: 'Eje Saros (223m)'
+            },
+            fr: {
+                pageTitle: 'Machine d’Anticythère — Simulateur Interactif',
+                title: 'MACHINE D’ANTICYTHÈRE',
+                subtitle: 'Simulateur Cinématique Numérique • Reconstruction du IIe s. av. J.-C.',
+                tabFront: 'Face Avant',
+                tabBack: 'Face Arrière',
+                tabXray: 'Rayons X Cinématiques',
+                legB1: 'Roue b1',
+                legEpi: 'Épicycles planétaires',
+                legPin: 'Pin & Slot',
+                legSaros: 'Réducteur Saros',
+                eclipseMonitor: 'Moniteur d’Éclipses (Saros)',
+                noEclipse: 'Aucune éclipse active',
+                solarEclipse: 'ÉCLIPSE SOLAIRE (Η)',
+                lunarEclipse: 'ÉCLIPSE LUNAIRE (Σ)',
+                doubleEclipse: 'DOUBLE ÉCLIPSE (Σ Η)',
+                glyphLabel: 'Glyphe',
+                monthShort: 'Mois',
+                telemetryTitle: 'Télémétrie et Calendriers',
+                olympiadFmt: (y) => `Olympiade : An ${y} sur 4`,
+                olympiadGames: '🏛 JEUX OLYMPIQUES !',
+                lblGregorian: 'Date Grégorienne',
+                lblAncient: 'Antique (Corinthien)',
+                dayWord: 'Jour',
+                lblMoonPhase: 'Phase Lunaire',
+                moonNew: 'Nouvelle Lune',
+                moonWaxing: 'Croissante',
+                moonFull: 'Pleine Lune',
+                moonWaning: 'Décroissante',
+                lblAnomaly: 'Anomalie Lunaire',
+                fast: 'rapide',
+                slow: 'lente',
+                lblEcliptic: 'Positions écliptiques',
+                metonicFmt: (y) => `Cycle métonique : ${y}/19`,
+                driveTitle: 'Entraînement du Mécanisme',
+                turnsFmt: (t) => `Tours b1 : ${t}`,
+                dragHint: 'Tourner à la souris',
+                playStart: 'Lancer',
+                playPause: 'Pause',
+                resetTitle: 'Réinitialiser à l’époque de calibration',
+                speedTitle: 'Vitesse de rotation :',
+                speedUnit: 'j/s',
+                stepDay: '+1 Jour',
+                stepMonth: '+1 Mois syn.',
+                stepYear: '+1 An',
+                nextEclipse: 'Aller à la prochaine éclipse',
+                bce: 'av. J.-C.',
+                ce: 'apr. J.-C.',
+                monthsGreg: ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'],
+                corinthian: ['Phoinikaios', 'Kraneios', 'Lanotropios', 'Machaneios', 'Dodekateios', 'Eukleios', 'Artemisios', 'Psydreios', 'Gameilios', 'Agrianios', 'Panemos', 'Apellaios'],
+                sun: 'Soleil',
+                moon: 'Lune',
+                planets: ['Mercure', 'Vénus', 'Mars', 'Jupiter', 'Saturne'],
+                viewFrontTitle: 'Face Avant : Zodiaque, Soleil, Lune et 5 Planètes',
+                viewFrontBadge: 'Axe b1 → Tubes coaxiaux',
+                viewFrontDesc: 'L’anneau extérieur est le calendrier égyptien de 365 jours et l’anneau intérieur affiche les 12 signes du Zodiaque. Les aiguilles indiquent la longitude écliptique du Soleil, de la Lune et de cinq planètes.',
+                viewBackTitle: 'Face Arrière : Spirales de Méton, Saros et Olympiades',
+                viewBackBadge: 'Réducteurs 235/19 et 223/19',
+                viewBackDesc: 'La spirale supérieure à 5 tours affiche le cycle métonique de 19 ans et les Jeux panhelléniques. La spirale inférieure de Saros prédit les éclipses solaires (Η) et lunaires (Σ).',
+                viewXrayTitle: 'Rayons X Cinématiques : Engrenages en Bronze et Pin-and-Slot',
+                viewXrayBadge: '37 Engrenages • Dents triangulaires',
+                viewXrayDesc: 'La manivelle latérale entraîne la roue principale b1, les épicycles planétaires, les réducteurs des spirales et le mécanisme excentrique Pin-and-Slot pour la vitesse variable de la Lune.',
+                canvasMetonic: 'CYCLE MÉTONIQUE (19 ANS / 235 MOIS)',
+                canvasGames: 'JEUX (4 ANS)',
+                canvasGamesLabels: ['OLYMP', 'NÉMÉE', 'ISTHME', 'PYTHIA'],
+                canvasSaros: 'CYCLE DE SAROS (18 ANS / 223 MOIS)',
+                canvasExeligmos: 'EXÉLIGMOS',
+                canvasExLabels: ['0 h', '+8 h', '+16 h'],
+                canvasEclipseLegend: '● Σ — Éclipse Lunaire    ● Η — Éclipse Solaire',
+                xrayB1: 'b1 (Roue principale, 224d)',
+                xrayPin: 'k1/k2 Pin & Slot (Lune)',
+                xrayMeton: 'Axe Méton (19a)',
+                xraySaros: 'Axe Saros (223m)'
+            },
+            de: {
+                pageTitle: 'Mechanismus von Antikythera — Interaktiver Simulator',
+                title: 'MECHANISMUS VON ANTIKYTHERA',
+                subtitle: 'Digitaler Kinematischer Simulator • Rekonstruktion 2. Jh. v. Chr.',
+                tabFront: 'Vorderseite',
+                tabBack: 'Rückseite',
+                tabXray: 'Kinematik-Röntgen',
+                legB1: 'Hauptrad b1',
+                legEpi: 'Planeten-Epizykel',
+                legPin: 'Pin & Slot',
+                legSaros: 'Saros-Getriebe',
+                eclipseMonitor: 'Finsternis-Monitor (Saros)',
+                noEclipse: 'Keine aktive Finsternis',
+                solarEclipse: 'SONNENFINSTERNIS (Η)',
+                lunarEclipse: 'MONDFINSTERNIS (Σ)',
+                doubleEclipse: 'DOPPELFINSTERNIS (Σ Η)',
+                glyphLabel: 'Glyphe',
+                monthShort: 'Mon.',
+                telemetryTitle: 'Telemetrie & Kalender',
+                olympiadFmt: (y) => `Olympiade: Jahr ${y} von 4`,
+                olympiadGames: '🏛 OLYMPISCHE SPIELE!',
+                lblGregorian: 'Gregorianisches Datum',
+                lblAncient: 'Antik (Korinthisch)',
+                dayWord: 'Tag',
+                lblMoonPhase: 'Mondphase',
+                moonNew: 'Neumond',
+                moonWaxing: 'Zunehmend',
+                moonFull: 'Vollmond',
+                moonWaning: 'Abnehmend',
+                lblAnomaly: 'Mondanomalie',
+                fast: 'schnell',
+                slow: 'langsam',
+                lblEcliptic: 'Ekliptikale Längen',
+                metonicFmt: (y) => `Meton-Zyklus: ${y}/19`,
+                driveTitle: 'Antrieb des Mechanismus',
+                turnsFmt: (t) => `Umdrehungen b1: ${t}`,
+                dragHint: 'Mit Maus drehen',
+                playStart: 'Antrieb starten',
+                playPause: 'Pause',
+                resetTitle: 'Auf Kalibrierungsepoche zurücksetzen',
+                speedTitle: 'Drehgeschwindigkeit:',
+                speedUnit: 'T/s',
+                stepDay: '+1 Tag',
+                stepMonth: '+1 Syn. Mon.',
+                stepYear: '+1 Jahr',
+                nextEclipse: 'Zur nächsten Finsternis',
+                bce: 'v. Chr.',
+                ce: 'n. Chr.',
+                monthsGreg: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
+                corinthian: ['Phoinikaios', 'Kraneios', 'Lanotropios', 'Machaneios', 'Dodekateios', 'Eukleios', 'Artemisios', 'Psydreios', 'Gameilios', 'Agrianios', 'Panemos', 'Apellaios'],
+                sun: 'Sonne',
+                moon: 'Mond',
+                planets: ['Merkur', 'Venus', 'Mars', 'Jupiter', 'Saturn'],
+                viewFrontTitle: 'Vorderseite: Tierkreis, Sonne, Mond & 5 Planeten',
+                viewFrontBadge: 'Achse b1 → Koaxiale Rohre',
+                viewFrontDesc: 'Der äußere Ring zeigt den ägyptischen 365-Tage-Kalender, der innere die 12 Tierkreiszeichen. Zeiger geben die ekliptikale Länge von Sonne, Mond und fünf Planeten an.',
+                viewBackTitle: 'Rückseite: Meton-, Saros- & Olympiaden-Spiralen',
+                viewBackBadge: 'Untersetzungen 235/19 & 223/19',
+                viewBackDesc: 'Die obere 5-gängige Spirale zeigt den 19-jährigen Meton-Zyklus und die Panhellenischen Spiele. Die untere Saros-Spirale sagt Sonnen- (Η) und Mondfinsternisse (Σ) voraus.',
+                viewXrayTitle: 'Kinematik-Röntgen: Bronzezahnräder & Pin-and-Slot',
+                viewXrayBadge: '37 Zahnräder • Dreieckszähne',
+                viewXrayDesc: 'Die seitliche Kurbel treibt Hauptrad b1, Planeten-Epizykel, Spiralgetriebe sowie den exzentrischen Pin-and-Slot-Mechanismus für die variable Mondgeschwindigkeit an.',
+                canvasMetonic: 'METON-ZYKLUS (19 JAHRE / 235 MON.)',
+                canvasGames: 'SPIELE (4 JAHRE)',
+                canvasGamesLabels: ['OLYMP', 'NEMEA', 'ISTHM', 'PYTHIA'],
+                canvasSaros: 'SAROS-ZYKLUS (18 JAHRE / 223 MON.)',
+                canvasExeligmos: 'EXELIGMOS',
+                canvasExLabels: ['0 h', '+8 h', '+16 h'],
+                canvasEclipseLegend: '● Σ — Mondfinsternis    ● Η — Sonnenfinsternis',
+                xrayB1: 'b1 (Hauptrad, 224Z)',
+                xrayPin: 'k1/k2 Pin & Slot (Mond)',
+                xrayMeton: 'Meton-Welle (19J)',
+                xraySaros: 'Saros-Welle (223M)'
+            },
+            it: {
+                pageTitle: 'Macchina di Anticitera — Simulatore Interattivo',
+                title: 'MACCHINA DI ANTICITERA',
+                subtitle: 'Simulatore Cinematico Digitale • Ricostruzione II sec. a.C.',
+                tabFront: 'Pannello Frontale',
+                tabBack: 'Pannello Posteriore',
+                tabXray: 'Raggi X Cinematici',
+                legB1: 'Ruota b1',
+                legEpi: 'Epicicli planetari',
+                legPin: 'Pin & Slot',
+                legSaros: 'Riduttore Saros',
+                eclipseMonitor: 'Monitor Eclissi (Saros)',
+                noEclipse: 'Nessuna eclissi attiva',
+                solarEclipse: 'ECLISSI SOLARE (Η)',
+                lunarEclipse: 'ECLISSI LUNARE (Σ)',
+                doubleEclipse: 'DOPPIA ECLISSI (Σ Η)',
+                glyphLabel: 'Glifo',
+                monthShort: 'Mese',
+                telemetryTitle: 'Telemetria e Calendari',
+                olympiadFmt: (y) => `Olimpiade: Anno ${y} di 4`,
+                olympiadGames: '🏛 GIOCHI OLIMPICI!',
+                lblGregorian: 'Data Gregoriana',
+                lblAncient: 'Antico (Corinzio)',
+                dayWord: 'Giorno',
+                lblMoonPhase: 'Fase Lunare',
+                moonNew: 'Luna Nuova',
+                moonWaxing: 'Crescente',
+                moonFull: 'Luna Piena',
+                moonWaning: 'Calante',
+                lblAnomaly: 'Anomalia Lunare',
+                fast: 'veloce',
+                slow: 'lenta',
+                lblEcliptic: 'Posizioni sull’eclittica',
+                metonicFmt: (y) => `Ciclo Metonico: ${y}/19`,
+                driveTitle: 'Azionamento Meccanismo',
+                turnsFmt: (t) => `Giri b1: ${t}`,
+                dragHint: 'Trascina per ruotare',
+                playStart: 'Avvia',
+                playPause: 'Pausa',
+                resetTitle: 'Ripristina epoca di calibrazione',
+                speedTitle: 'Velocità:',
+                speedUnit: 'g/s',
+                stepDay: '+1 Giorno',
+                stepMonth: '+1 Mese sin.',
+                stepYear: '+1 Anno',
+                nextEclipse: 'Vai alla prossima eclissi',
+                bce: 'a.C.',
+                ce: 'd.C.',
+                monthsGreg: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
+                corinthian: ['Phoinikaios', 'Kraneios', 'Lanotropios', 'Machaneios', 'Dodekateios', 'Eukleios', 'Artemisios', 'Psydreios', 'Gameilios', 'Agrianios', 'Panemos', 'Apellaios'],
+                sun: 'Sole',
+                moon: 'Luna',
+                planets: ['Mercurio', 'Venere', 'Marte', 'Giove', 'Saturno'],
+                viewFrontTitle: 'Pannello Frontale: Zodiaco, Sole, Luna e 5 Pianeti',
+                viewFrontBadge: 'Asse b1 → Tubi coassiali',
+                viewFrontDesc: 'L’anello esterno è il calendario egizio di 365 giorni e quello interno mostra i 12 segni dello Zodiaco. Le lancette indicano la longitudine eclittica di Sole, Luna e cinque pianeti.',
+                viewBackTitle: 'Pannello Posteriore: Spirali di Metone, Saros e Olimpiadi',
+                viewBackBadge: 'Riduttori 235/19 e 223/19',
+                viewBackDesc: 'La spirale superiore a 5 spire mostra il ciclo metonico di 19 anni e i Giochi Panellenici. La spirale inferiore di Saros prevede eclissi solari (Η) e lunari (Σ).',
+                viewXrayTitle: 'Raggi X Cinematici: Ingranaggi in Bronzo e Pin-and-Slot',
+                viewXrayBadge: '37 Ingranaggi • Denti triangolari',
+                viewXrayDesc: 'La manovella laterale aziona la ruota principale b1, gli epicicli planetari, i riduttori a spirale e il meccanismo eccentrico Pin-and-Slot per la velocità variabile della Luna.',
+                canvasMetonic: 'CICLO METONICO (19 ANNI / 235 MESI)',
+                canvasGames: 'GIOCHI (4 ANNI)',
+                canvasGamesLabels: ['OLIMP', 'NEMEA', 'ISTMO', 'PITIA'],
+                canvasSaros: 'CICLO DI SAROS (18 ANNI / 223 MESI)',
+                canvasExeligmos: 'EXELIGMOS',
+                canvasExLabels: ['0 h', '+8 h', '+16 h'],
+                canvasEclipseLegend: '● Σ — Eclissi Lunare    ● Η — Eclissi Solare',
+                xrayB1: 'b1 (Ruota principale, 224d)',
+                xrayPin: 'k1/k2 Pin & Slot (Luna)',
+                xrayMeton: 'Albero Metone (19a)',
+                xraySaros: 'Albero Saros (223m)'
+            },
+            pt: {
+                pageTitle: 'Mecanismo de Anticítera — Simulador Interativo',
+                title: 'MECANISMO DE ANTICÍTERA',
+                subtitle: 'Simulador Cinemático Digital • Reconstrução do séc. II a.C.',
+                tabFront: 'Painel Frontal',
+                tabBack: 'Painel Traseiro',
+                tabXray: 'Raio-X Cinemático',
+                legB1: 'Roda b1',
+                legEpi: 'Epiciclos planetários',
+                legPin: 'Pin & Slot',
+                legSaros: 'Redutor Saros',
+                eclipseMonitor: 'Monitor de Eclipses (Saros)',
+                noEclipse: 'Sem eclipse ativo',
+                solarEclipse: 'ECLIPSE SOLAR (Η)',
+                lunarEclipse: 'ECLIPSE LUNAR (Σ)',
+                doubleEclipse: 'ECLIPSE DUPLO (Σ Η)',
+                glyphLabel: 'Glifo',
+                monthShort: 'Mês',
+                telemetryTitle: 'Telemetria e Calendários',
+                olympiadFmt: (y) => `Olimpíada: Ano ${y} de 4`,
+                olympiadGames: '🏛 JOGOS OLÍMPICOS!',
+                lblGregorian: 'Data Gregoriana',
+                lblAncient: 'Antigo (Coríntio)',
+                dayWord: 'Dia',
+                lblMoonPhase: 'Fase Lunar',
+                moonNew: 'Lua Nova',
+                moonWaxing: 'Crescente',
+                moonFull: 'Lua Cheia',
+                moonWaning: 'Minguante',
+                lblAnomaly: 'Anomalia Lunar',
+                fast: 'rápida',
+                slow: 'lenta',
+                lblEcliptic: 'Posições na eclíptica',
+                metonicFmt: (y) => `Ciclo Metônico: ${y}/19`,
+                driveTitle: 'Acionamento do Mecanismo',
+                turnsFmt: (t) => `Voltas b1: ${t}`,
+                dragHint: 'Arraste para girar',
+                playStart: 'Iniciar',
+                playPause: 'Pausar',
+                resetTitle: 'Redefinir para época de calibração',
+                speedTitle: 'Velocidade:',
+                speedUnit: 'd/s',
+                stepDay: '+1 Dia',
+                stepMonth: '+1 Mês sin.',
+                stepYear: '+1 Ano',
+                nextEclipse: 'Ir para o próximo eclipse',
+                bce: 'a.C.',
+                ce: 'd.C.',
+                monthsGreg: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+                corinthian: ['Phoinikaios', 'Kraneios', 'Lanotropios', 'Machaneios', 'Dodekateios', 'Eukleios', 'Artemisios', 'Psydreios', 'Gameilios', 'Agrianios', 'Panemos', 'Apellaios'],
+                sun: 'Sol',
+                moon: 'Lua',
+                planets: ['Mercúrio', 'Vênus', 'Marte', 'Júpiter', 'Saturno'],
+                viewFrontTitle: 'Painel Frontal: Zodíaco, Sol, Lua e 5 Planetas',
+                viewFrontBadge: 'Eixo b1 → Tubos coaxiais',
+                viewFrontDesc: 'O anel externo é o calendário egípcio de 365 dias e o interno mostra os 12 signos do Zodíaco. Os ponteiros indicam a longitude eclíptica do Sol, da Lua e de cinco planetas.',
+                viewBackTitle: 'Painel Traseiro: Espirais de Meton, Saros e Olimpíadas',
+                viewBackBadge: 'Redutores 235/19 e 223/19',
+                viewBackDesc: 'A espiral superior de 5 voltas exibe o ciclo metônico de 19 anos e os Jogos Pan-Helênicos. A espiral inferior de Saros prevê eclipses solares (Η) e lunares (Σ).',
+                viewXrayTitle: 'Raio-X Cinemático: Engrenagens de Bronze e Pin-and-Slot',
+                viewXrayBadge: '37 Engrenagens • Dentes triangulares',
+                viewXrayDesc: 'A manivela lateral aciona a roda principal b1, os epiciclos planetários, os redutores em espiral e o mecanismo excêntrico Pin-and-Slot para a velocidade variável da Lua.',
+                canvasMetonic: 'CICLO METÔNICO (19 ANOS / 235 MESES)',
+                canvasGames: 'JOGOS (4 ANOS)',
+                canvasGamesLabels: ['OLÍMP', 'NEMEIA', 'ISTMO', 'PÍTIA'],
+                canvasSaros: 'CICLO DE SAROS (18 ANOS / 223 MESES)',
+                canvasExeligmos: 'EXELIGMOS',
+                canvasExLabels: ['0 h', '+8 h', '+16 h'],
+                canvasEclipseLegend: '● Σ — Eclipse Lunar    ● Η — Eclipse Solar',
+                xrayB1: 'b1 (Roda principal, 224d)',
+                xrayPin: 'k1/k2 Pin & Slot (Lua)',
+                xrayMeton: 'Eixo Meton (19a)',
+                xraySaros: 'Eixo Saros (223m)'
+            },
+            pl: {
+                pageTitle: 'Mechanizm z Antykithiry — Interaktywny Symulator',
+                title: 'MECHANIZM Z ANTYKITHIRY',
+                subtitle: 'Cyfrowy Symulator Kinematyczny • Rekonstrukcja II w. p.n.e.',
+                tabFront: 'Panel Przedni',
+                tabBack: 'Panel Tylny',
+                tabXray: 'Rentgen Kinematyczny',
+                legB1: 'Koło b1',
+                legEpi: 'Epicykle planet',
+                legPin: 'Pin & Slot',
+                legSaros: 'Przekładnia Saros',
+                eclipseMonitor: 'Monitor Zaćmień (Saros)',
+                noEclipse: 'Brak aktywnego zaćmienia',
+                solarEclipse: 'ZAĆMIENIE SŁOŃCA (Η)',
+                lunarEclipse: 'ZAĆMIENIE KSIĘŻYCA (Σ)',
+                doubleEclipse: 'PODWÓJNE ZAĆMIENIE (Σ Η)',
+                glyphLabel: 'Glif',
+                monthShort: 'Mies.',
+                telemetryTitle: 'Telemetria i Kalendarze',
+                olympiadFmt: (y) => `Olimpiada: Rok ${y} z 4`,
+                olympiadGames: '🏛 IGRZYSKA OLIMPIJSKIE!',
+                lblGregorian: 'Data Gregoriańska',
+                lblAncient: 'Starożytny (Koryncki)',
+                dayWord: 'Dzień',
+                lblMoonPhase: 'Faza Księżyca',
+                moonNew: 'Nów',
+                moonWaxing: 'Przybywający',
+                moonFull: 'Pełnia',
+                moonWaning: 'Ubywający',
+                lblAnomaly: 'Anomalia Księżyca',
+                fast: 'szybko',
+                slow: 'wolno',
+                lblEcliptic: 'Położenie na ekliptyce',
+                metonicFmt: (y) => `Cykl Metona: ${y}/19`,
+                driveTitle: 'Napęd Mechanizmu',
+                turnsFmt: (t) => `Obroty b1: ${t}`,
+                dragHint: 'Obracaj myszą',
+                playStart: 'Uruchom napęd',
+                playPause: 'Pauza',
+                resetTitle: 'Resetuj do epoki kalibracji',
+                speedTitle: 'Prędkość obrotu:',
+                speedUnit: 'd/s',
+                stepDay: '+1 Dzień',
+                stepMonth: '+1 Mies. syn.',
+                stepYear: '+1 Rok',
+                nextEclipse: 'Przejdź do najbliższego zaćmienia',
+                bce: 'p.n.e.',
+                ce: 'n.e.',
+                monthsGreg: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
+                corinthian: ['Foinikajos', 'Kraneios', 'Lanotropios', 'Machaneios', 'Dodekateios', 'Eukleios', 'Artemisios', 'Psydreios', 'Gameilios', 'Agrianios', 'Panemos', 'Apellaios'],
+                sun: 'Słońce',
+                moon: 'Księżyc',
+                planets: ['Merkury', 'Wenus', 'Mars', 'Jowisz', 'Saturn'],
+                viewFrontTitle: 'Panel Przedni: Zodiak, Słońce, Księżyc i 5 Planet',
+                viewFrontBadge: 'Oś b1 → Rurki współosiowe',
+                viewFrontDesc: 'Zewnętrzny pierścień to 365-dniowy kalendarz egipski, a wewnętrzny przedstawia 12 znaków Zodiaku. Wskazówki pokazują długość ekliptyczną Słońca, Księżyca i pięciu planet.',
+                viewBackTitle: 'Panel Tylny: Spirale Metona, Sarosa i Olimpiad',
+                viewBackBadge: 'Przekładnie 235/19 i 223/19',
+                viewBackDesc: 'Górna 5-zwojowa spirala obrazuje 19-letni cykl Metona oraz 4-letni cykl Igrzysk. Dolna spirala Sarosa przewiduje zaćmienia Słońca (Η) i Księżyca (Σ).',
+                viewXrayTitle: 'Rentgen Kinematyczny: Brązowe Koła Zębate i Pin-and-Slot',
+                viewXrayBadge: '37 Kół zębatych • Trójkątne zęby',
+                viewXrayDesc: 'Boczna korba napędza koło główne b1, epicykle planet, przekładnie spiral oraz mimośrodowy mechanizm Pin-and-Slot odwzorowujący zmienną prędkość Księżyca.',
+                canvasMetonic: 'CYKL METONA (19 LAT / 235 MIES.)',
+                canvasGames: 'IGRZYSKA (4 LATA)',
+                canvasGamesLabels: ['OLIMP', 'NEMEA', 'ISTM', 'PYTIA'],
+                canvasSaros: 'CYKL SAROSA (18 LAT / 223 MIES.)',
+                canvasExeligmos: 'EKSELIGMOS',
+                canvasExLabels: ['0 godz', '+8 godz', '+16 godz'],
+                canvasEclipseLegend: '● Σ — Zaćmienie Księżyca    ● Η — Zaćmienie Słońca',
+                xrayB1: 'b1 (Koło główne, 224z)',
+                xrayPin: 'k1/k2 Pin & Slot (Księżyc)',
+                xrayMeton: 'Wał Metona (19l)',
+                xraySaros: 'Wał Sarosa (223m)'
+            },
+            tr: {
+                pageTitle: 'Antikythera Düzeneği — Etkileşimli Simülatör',
+                title: 'ANTIKYTHERA DÜZENEĞİ',
+                subtitle: 'Dijital Kinematik Simülatör • MÖ 2. Yüzyıl Rekonstrüksiyonu',
+                tabFront: 'Ön Kadran',
+                tabBack: 'Arka Kadranlar',
+                tabXray: 'Kinematik Röntgen',
+                legB1: 'Ana Çark b1',
+                legEpi: 'Gezegen Episiklleri',
+                legPin: 'Pin & Slot',
+                legSaros: 'Saros Dişlisi',
+                eclipseMonitor: 'Tutulma Monitörü (Saros)',
+                noEclipse: 'Aktif tutulma yok',
+                solarEclipse: 'GÜNEŞ TUTULMASI (Η)',
+                lunarEclipse: 'AY TUTULMASI (Σ)',
+                doubleEclipse: 'ÇİFT TUTULMA (Σ Η)',
+                glyphLabel: 'Glif',
+                monthShort: 'Ay',
+                telemetryTitle: 'Telemetri ve Takvimler',
+                olympiadFmt: (y) => `Olimpiyat: Yıl ${y} / 4`,
+                olympiadGames: '🏛 OLİMPİYAT OYUNLARI!',
+                lblGregorian: 'Gregoryen Tarihi',
+                lblAncient: 'Antik (Korint)',
+                dayWord: 'Gün',
+                lblMoonPhase: 'Ay Evresi',
+                moonNew: 'Yeni Ay',
+                moonWaxing: 'Büyüyen Ay',
+                moonFull: 'Dolunay',
+                moonWaning: 'Küçülen Ay',
+                lblAnomaly: 'Ay Anomalisi',
+                fast: 'hızlı',
+                slow: 'yavaş',
+                lblEcliptic: 'Ekliptik Konumları',
+                metonicFmt: (y) => `Meton Döngüsü: ${y}/19`,
+                driveTitle: 'Düzenek Tahriki',
+                turnsFmt: (t) => `b1 Turu: ${t}`,
+                dragHint: 'Çevirmek için sürükleyin',
+                playStart: 'Başlat',
+                playPause: 'Duraklat',
+                resetTitle: 'Kalibrasyon dönemine sıfırla',
+                speedTitle: 'Dönüş hızı:',
+                speedUnit: 'g/sn',
+                stepDay: '+1 Gün',
+                stepMonth: '+1 Sin. Ay',
+                stepYear: '+1 Yıl',
+                nextEclipse: 'En yakın tutulmaya git',
+                bce: 'MÖ',
+                ce: 'MS',
+                monthsGreg: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
+                corinthian: ['Phoinikaios', 'Kraneios', 'Lanotropios', 'Machaneios', 'Dodekateios', 'Eukleios', 'Artemisios', 'Psydreios', 'Gameilios', 'Agrianios', 'Panemos', 'Apellaios'],
+                sun: 'Güneş',
+                moon: 'Ay',
+                planets: ['Merkür', 'Venüs', 'Mars', 'Jüpiter', 'Satürn'],
+                viewFrontTitle: 'Ön Kadran: Zodyak, Güneş, Ay ve 5 Gezegen',
+                viewFrontBadge: 'Eksen b1 → Eşeksenli borular',
+                viewFrontDesc: 'Dış halka 365 günlük Mısır takvimi, iç halka ise 12 Zodyak burcudur. İbreler Güneş, Ay ve beş gezegenin ekliptik boylamını gösterir.',
+                viewBackTitle: 'Arka Kadranlar: Meton, Saros ve Olimpiyat Spiralleri',
+                viewBackBadge: '235/19 ve 223/19 Dişli Oranları',
+                viewBackDesc: 'Üstteki 5 turlu spiral 19 yıllık Meton döngüsünü ve Panhelenik Oyunları gösterir. Alttaki Saros spirali Güneş (Η) ve Ay (Σ) tutulmalarını tahmin eder.',
+                viewXrayTitle: 'Kinematik Röntgen: Bronz Dişliler ve Pin-and-Slot',
+                viewXrayBadge: '37 Dişli • Üçgen Dişler',
+                viewXrayDesc: 'Yan krank kolu ana çark b1’i, gezegen episikllerini, spiral dişlilerini ve Ay’ın değişken hızını sağlayan eksantrik Pin-and-Slot düzeneğini döndürür.',
+                canvasMetonic: 'METON DÖNGÜSÜ (19 YIL / 235 AY)',
+                canvasGames: 'OYUNLAR (4 YIL)',
+                canvasGamesLabels: ['OLİMP', 'NEMEA', 'İSTM', 'PİTİA'],
+                canvasSaros: 'SAROS DÖNGÜSÜ (18 YIL / 223 AY)',
+                canvasExeligmos: 'EXELIGMOS',
+                canvasExLabels: ['0 sa', '+8 sa', '+16 sa'],
+                canvasEclipseLegend: '● Σ — Ay Tutulması    ● Η — Güneş Tutulması',
+                xrayB1: 'b1 (Ana Çark, 224d)',
+                xrayPin: 'k1/k2 Pin & Slot (Ay)',
+                xrayMeton: 'Meton Mili (19y)',
+                xraySaros: 'Saros Mili (223a)'
+            },
+            ar: {
+                pageTitle: 'آلية أنتيكيثيرا — محاكي تفاعلي',
+                title: 'آلية أنتيكيثيرا',
+                subtitle: 'محاكي كينماتيكي رقمي • إعادة بناء القرن الثاني ق.م',
+                tabFront: 'الواجهة الأمامية',
+                tabBack: 'الواجهة الخلفية',
+                tabXray: 'أشعة سينية للحركة',
+                legB1: 'العجلة الرئيسية b1',
+                legEpi: 'أفلاك الكواكب',
+                legPin: 'آلية Pin & Slot',
+                legSaros: 'تروس ساروس',
+                eclipseMonitor: 'مراقب الكسوف والخسوف (ساروس)',
+                noEclipse: 'لا يوجد كسوف أو خسوف نشط',
+                solarEclipse: 'كسوف شمسي (Η)',
+                lunarEclipse: 'خسوف قمري (Σ)',
+                doubleEclipse: 'كسوف وخسوف مزدوج (Σ Η)',
+                glyphLabel: 'الرمز',
+                monthShort: 'شهر',
+                telemetryTitle: 'القياسات الفلكية والتقاويم',
+                olympiadFmt: (y) => `الأولمبياد: السنة ${y} من 4`,
+                olympiadGames: '🏛 الألعاب الأولمبية!',
+                lblGregorian: 'التاريخ الميلادي',
+                lblAncient: 'التقويم الكورنثي القديم',
+                dayWord: 'يوم',
+                lblMoonPhase: 'طور القمر',
+                moonNew: 'محاق',
+                moonWaxing: 'هلال متزايد',
+                moonFull: 'بدر',
+                moonWaning: 'متناقص',
+                lblAnomaly: 'شذوذ القمر',
+                fast: 'سريع',
+                slow: 'بطيء',
+                lblEcliptic: 'المواقع على دائرة البروج',
+                metonicFmt: (y) => `الدورة الميتونية: ${y}/19`,
+                driveTitle: 'محرك الآلية',
+                turnsFmt: (t) => `دورات b1: ${t}`,
+                dragHint: 'اسحب للتدوير',
+                playStart: 'تشغيل',
+                playPause: 'إيقاف مؤقت',
+                resetTitle: 'إعادة الضبط إلى حقبة المعايرة',
+                speedTitle: 'سرعة الدوران:',
+                speedUnit: 'يوم/ث',
+                stepDay: '+1 يوم',
+                stepMonth: '+1 شهر قمري',
+                stepYear: '+1 سنة',
+                nextEclipse: 'الانتقال إلى الكسوف القادم',
+                bce: 'ق.م',
+                ce: 'م',
+                monthsGreg: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+                corinthian: ['فوينيكايوس', 'كرانيوس', 'لانوتروبيوس', 'ماخانيوس', 'دوديكاتيوس', 'يوكليوس', 'أرتيميسيوس', 'بسيدريوس', 'جاميليوس', 'أغريانيوس', 'بانيموس', 'أبيلايوس'],
+                sun: 'الشمس',
+                moon: 'القمر',
+                planets: ['عطارد', 'الزهرة', 'المريخ', 'المشتري', 'زحل'],
+                viewFrontTitle: 'الواجهة الأمامية: البروج، الشمس، القمر و5 كواكب',
+                viewFrontBadge: 'المحور b1 ← أنابيب متحدة المركز',
+                viewFrontDesc: 'الحلقة الخارجية هي التقويم المصري المكون من 365 يوماً، والداخلية تعرض أبراج دائرة البروج الـ 12. تشير العقارب إلى الطول البروجي للشمس والقمر والكواكب الخمسة.',
+                viewBackTitle: 'الواجهة الخلفية: حلزونات ميتون وساروس والأولمبياد',
+                viewBackBadge: 'تخفيضات 235/19 و 223/19',
+                viewBackDesc: 'الحلزون العلوي ذو 5 لفات يعرض الدورة الميتونية (19 عاماً) والألعاب الهيلينية. الحلزون السفلي لساروس يتنبأ بكسوف الشمس (Η) وخسوف القمر (Σ).',
+                viewXrayTitle: 'الأشعة السينية: التروس البرونزية وآلية Pin-and-Slot',
+                viewXrayBadge: '37 ترساً • أسنان مثلثة',
+                viewXrayDesc: 'تدوير المقبض الجانبي يحرك العجلة الرئيسية b1، وأفلاك الكواكب، ومخفضات الحلزون، وآلية Pin-and-Slot اللامركزية لمحاكاة السرعة المتغيرة للقمر.',
+                canvasMetonic: 'الدورة الميتونية (19 سنة / 235 شهراً)',
+                canvasGames: 'الألعاب (4 سنوات)',
+                canvasGamesLabels: ['أولمبيا', 'نيميا', 'إسثميا', 'بيثيا'],
+                canvasSaros: 'دورة ساروس (18 سنة / 223 شهراً)',
+                canvasExeligmos: 'إكسيليغموس',
+                canvasExLabels: ['0 س', '+8 س', '+16 س'],
+                canvasEclipseLegend: '● Σ — خسوف قمري    ● Η — كسوف شمسي',
+                xrayB1: 'b1 (العجلة الرئيسية، 224 سناً)',
+                xrayPin: 'k1/k2 Pin & Slot (القمر)',
+                xrayMeton: 'محور ميتون (19 سنة)',
+                xraySaros: 'محور ساروس (223 شهراً)'
+            },
+            zh: {
+                pageTitle: '安提基特拉机械 — 交互式天文模拟器',
+                title: '安提基特拉机械',
+                subtitle: '数字运动学模拟器 • 公元前2世纪古希腊复原模型',
+                tabFront: '前面板',
+                tabBack: '后面板',
+                tabXray: '运动学透视图',
+                legB1: '主驱动轮 b1',
+                legEpi: '行星本轮',
+                legPin: '销槽机构',
+                legSaros: '沙罗减速齿轮',
+                eclipseMonitor: '日月食监测器（沙罗周期）',
+                noEclipse: '当前无日月食',
+                solarEclipse: '日食 (Η)',
+                lunarEclipse: '月食 (Σ)',
+                doubleEclipse: '日月双食 (Σ Η)',
+                glyphLabel: '铭文',
+                monthShort: '月',
+                telemetryTitle: '天文遥测与历法',
+                olympiadFmt: (y) => `奥林匹亚周期：第 ${y} / 4 年`,
+                olympiadGames: '🏛 古代奥林匹克运动会！',
+                lblGregorian: '格里高利历日期',
+                lblAncient: '古希腊（科林斯历）',
+                dayWord: '日',
+                lblMoonPhase: '月相',
+                moonNew: '新月',
+                moonWaxing: '盈月',
+                moonFull: '满月',
+                moonWaning: '亏月',
+                lblAnomaly: '月球近点角差',
+                fast: '快速',
+                slow: '慢速',
+                lblEcliptic: '黄道经度位置',
+                metonicFmt: (y) => `默冬章周期：${y}/19`,
+                driveTitle: '机械驱动控制',
+                turnsFmt: (t) => `主轮 b1 圈数：${t}`,
+                dragHint: '拖动摇柄旋转',
+                playStart: '启动驱动',
+                playPause: '暂停',
+                resetTitle: '重置至校准历元',
+                speedTitle: '旋转速度：',
+                speedUnit: '天/秒',
+                stepDay: '+1 天',
+                stepMonth: '+1 朔望月',
+                stepYear: '+1 年',
+                nextEclipse: '跳至下一次日月食',
+                bce: '公元前',
+                ce: '公元',
+                monthsGreg: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+                corinthian: ['福尼凯俄斯', '克拉涅俄斯', '拉诺特罗皮俄斯', '马哈涅俄斯', '多德卡泰俄斯', '欧克莱俄斯', '阿耳忒弥斯俄斯', '普西德雷俄斯', '伽美利俄斯', '阿格里阿尼俄斯', '帕涅莫斯', '阿佩莱俄斯'],
+                sun: '太阳',
+                moon: '月球',
+                planets: ['水星', '金星', '火星', '木星', '土星'],
+                viewFrontTitle: '前面板：黄道十二宫、太阳、月球与五大行星',
+                viewFrontBadge: '主轴 b1 → 同轴套管',
+                viewFrontDesc: '外环为可移动的365天古埃及历法环（用于校准闰年），内环为黄道十二宫。指针实时显示太阳、月球（带旋转月相球）及五颗行星的黄道经度。',
+                viewBackTitle: '后面板：默冬章、沙罗周期与奥林匹亚螺旋盘',
+                viewBackBadge: '235/19 与 223/19 齿轮比',
+                viewBackDesc: '上方5圈螺旋盘显示19年默冬章历法周期及4年一度的泛希腊运动会。下方4圈沙罗周期螺旋盘用于预测日食 (Η) 和月食 (Σ)。',
+                viewXrayTitle: '运动学透视图：青铜齿轮系与销槽差速机构',
+                viewXrayBadge: '37枚青铜齿轮 • 三角形齿廓',
+                viewXrayDesc: '摇动侧边手柄通过冠齿轮 a1 驱动主轮 b1，带动行星本轮、螺旋减速齿轮系以及模拟月球变速运动的偏心销槽机构 (Pin-and-Slot)。',
+                canvasMetonic: '默冬章周期（19年 / 235朔望月）',
+                canvasGames: '运动会（4年）',
+                canvasGamesLabels: ['奥林匹亚', '尼米亚', '地峡', '皮媞亚'],
+                canvasSaros: '沙罗周期（18年 / 223朔望月）',
+                canvasExeligmos: '转轮周期',
+                canvasExLabels: ['0 时', '+8 时', '+16 时'],
+                canvasEclipseLegend: '● Σ — 月食    ● Η — 日食',
+                xrayB1: 'b1 (主驱动轮, 224齿)',
+                xrayPin: 'k1/k2 销槽机构 (月球)',
+                xrayMeton: '默冬轮轴 (19年)',
+                xraySaros: '沙罗轮轴 (223月)'
+            },
+            ja: {
+                pageTitle: 'アンティキティラ島の機械 — インタラクティブ・シミュレーター',
+                title: 'アンティキティラ島の機械',
+                subtitle: 'デジタル運動学シミュレーター • 紀元前2世紀復元モデル',
+                tabFront: '前面ダイヤル',
+                tabBack: '背面ダイヤル',
+                tabXray: '運動学X線透視',
+                legB1: '主駆動歯車 b1',
+                legEpi: '惑星周転円',
+                legPin: 'ピン＆スロット',
+                legSaros: 'サロス減速歯車',
+                eclipseMonitor: '日食・月食モニター（サロス周期）',
+                noEclipse: '現在、食は発生していません',
+                solarEclipse: '日食 (Η)',
+                lunarEclipse: '月食 (Σ)',
+                doubleEclipse: '二重食 (Σ Η)',
+                glyphLabel: '刻印',
+                monthShort: '月',
+                telemetryTitle: '天文テレメトリと暦',
+                olympiadFmt: (y) => `オリンピアード：第 ${y} / 4 年`,
+                olympiadGames: '🏛 古代オリンピック開催！',
+                lblGregorian: 'グレゴリオ暦',
+                lblAncient: '古代暦（コリントス）',
+                dayWord: '日',
+                lblMoonPhase: '月相',
+                moonNew: '新月',
+                moonWaxing: '上弦・満ちる月',
+                moonFull: '満月',
+                moonWaning: '下弦・欠ける月',
+                lblAnomaly: '月の近点角差',
+                fast: '高速',
+                slow: '低速',
+                lblEcliptic: '黄道経度',
+                metonicFmt: (y) => `メトン周期：${y}/19`,
+                driveTitle: '機構ドライブ制御',
+                turnsFmt: (t) => `b1 回転数：${t}`,
+                dragHint: 'ドラッグして回転',
+                playStart: '駆動開始',
+                playPause: '一時停止',
+                resetTitle: '較正元期にリセット',
+                speedTitle: '回転速度：',
+                speedUnit: '日/秒',
+                stepDay: '+1 日',
+                stepMonth: '+1 朔望月',
+                stepYear: '+1 年',
+                nextEclipse: '次の日食・月食へ移動',
+                bce: '紀元前',
+                ce: '西暦',
+                monthsGreg: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+                corinthian: ['フォイニカイオス', 'クラネイオス', 'ラノトロピオス', 'マハネイオス', 'ドデカテイオス', 'エウクレイオス', 'アルテミシオス', 'プシドレイオス', 'ガメイリオス', 'アグリアニオス', 'パネモス', 'アペライオス'],
+                sun: '太陽',
+                moon: '月',
+                planets: ['水星', '金星', '火星', '木星', '土星'],
+                viewFrontTitle: '前面ダイヤル：黄道十二宮・太陽・月・5惑星',
+                viewFrontBadge: '主軸 b1 → 同軸二重管',
+                viewFrontDesc: '外周リングは365日のエジプト暦（閏年補正可動式）、内周は黄道十二宮を示します。指針は太陽、月（回転式月相球付き）、および5惑星の黄道経度を表します。',
+                viewBackTitle: '背面ダイヤル：メトン・サロス・オリンピア螺旋盤',
+                viewBackBadge: '235/19 ＆ 223/19 歯車比',
+                viewBackDesc: '上部5周螺旋盤は19年のメトン周期と4年ごとの全ギリシャ競技祭を示します。下部4周サロス螺旋盤は日食 (Η) と月食 (Σ) を予測します。',
+                viewXrayTitle: '運動学X線透視：青銅歯車列とピン＆スロット機構',
+                viewXrayBadge: '歯車37枚 • 三角形歯形',
+                viewXrayDesc: '側面ハンドルを回すと冠歯車 a1 を介して主歯車 b1 が回転し、惑星周転円、螺旋減速歯車列、および月の不等速運動を再現する偏心ピン＆スロット機構を駆動します。',
+                canvasMetonic: 'メトン周期（19年 / 235朔望月）',
+                canvasGames: '競技祭（4年）',
+                canvasGamesLabels: ['オリンピア', 'ネメア', 'イストミア', 'ピュティア'],
+                canvasSaros: 'サロス周期（18年 / 223朔望月）',
+                canvasExeligmos: 'エクセリグモス',
+                canvasExLabels: ['0時間', '+8時間', '+16時間'],
+                canvasEclipseLegend: '● Σ — 月食    ● Η — 日食',
+                xrayB1: 'b1 (主駆動歯車, 224歯)',
+                xrayPin: 'k1/k2 ピン＆スロット (月)',
+                xrayMeton: 'メトン軸 (19年)',
+                xraySaros: 'サロス軸 (223月)'
+            }
+        };
+
+        let currentLang = 'ru';
+
+        function t(key) {
+            const dict = I18N[currentLang] || I18N.ru;
+            return dict[key] !== undefined ? dict[key] : I18N.ru[key];
+        }
+
+        /**
+         * МАТЕМАТИЧЕСКАЯ И АСТРОНОМИЧЕСКАЯ МОДЕЛЬ АНТИКИТЕРСКОГО МЕХАНИЗМА
+         * Эпоха калибровки (t = 0): 12 мая 178 г. до н. э. (JDN = 1656537)
+         */
+        const CONSTANTS = {
+            EPOCH_JDN: 1656537,
+            TROPICAL_YEAR: 365.2422,
+            SYNODIC_MONTH: 29.53059,
+            SIDEREAL_MONTH: 27.32166,
+            ANOMALISTIC_MONTH: 27.55455,
+            METONIC_DAYS: 235 * 29.53059,
+            SAROS_DAYS: 223 * 29.53059,
+            EXELIGMOS_DAYS: 3 * 223 * 29.53059,
+            OLYMPIAD_DAYS: 4 * 365.2422,
+
+            ZODIAC: [
+                { sym: '♈', name: 'Овен',     el: 'ΚΡΙΟΣ' },
+                { sym: '♉', name: 'Телец',    el: 'ΤΑΥΡΟΣ' },
+                { sym: '♊', name: 'Близнецы', el: 'ΔΙΔΥΜΟΙ' },
+                { sym: '♋', name: 'Рак',      el: 'ΚΑΡΚΙΝΟΣ' },
+                { sym: '♌', name: 'Лев',      el: 'ΛΕΩΝ' },
+                { sym: '♍', name: 'Дева',     el: 'ΠΑΡΘΕΝΟΣ' },
+                { sym: '♎', name: 'Весы',     el: 'ΖΥΓΟΣ' },
+                { sym: '♏', name: 'Скорпион', el: 'ΣΚΟΡΠΙΟΣ' },
+                { sym: '♐', name: 'Стрелец',  el: 'ΤΟΞΟΤΗΣ' },
+                { sym: '♑', name: 'Козерог',  el: 'ΑΙΓΟΚΕΡΩΣ' },
+                { sym: '♒', name: 'Водолей',  el: 'ΥΔΡΟΧΟΟΣ' },
+                { sym: '♓', name: 'Рыбы',     el: 'ΙΧΘΥΕΣ' }
+            ],
+
+            EGYPTIAN_MONTHS: [
+                'ΘΩΘ', 'ΦΑΩΦΙ', 'ΑΘΥΡ', 'ΧΟΙΑΚ', 'ΤΥΒΙ', 'ΜΕΧΕΙΡ',
+                'ΦΑΜΕΝΩΘ', 'ΦΑΡΜΟΥΘΙ', 'ΠΑΧΩΝ', 'ΠΑΥΝΙ', 'ΕΠΕΙΦ', 'ΜΕΣΟΡΗ'
+            ],
+
+            CORINTHIAN_MONTHS: [
+                'Фойникайос', 'Кранейос', 'Ланотропиос', 'Маханейос',
+                'Додекатейос', 'Эвклейос', 'Артемисиос', 'Псидрейос',
+                'Гамейлиос', 'Агрианиос', 'Панемос', 'Апеллайос'
+            ],
+
+            PLANETS: [
+                { name: 'Меркурий', sym: '☿', synodic: 115.877, epicycleR: 0.387, superior: false, color: '#b8c4d0' },
+                { name: 'Венера',   sym: '♀', synodic: 583.92,  epicycleR: 0.723, superior: false, color: '#f5deb3' },
+                { name: 'Марс',     sym: '♂', synodic: 779.94,  epicycleR: 0.656, superior: true,  color: '#e0634c' },
+                { name: 'Юпитер',   sym: '♃', synodic: 398.88,  epicycleR: 0.192, superior: true,  color: '#d9a066' },
+                { name: 'Сатурн',   sym: '♄', synodic: 378.09,  epicycleR: 0.105, superior: true,  color: '#c2b280' }
+            ],
+
+            SAROS_ECLIPSES: [
+                { month: 5,   type: 'L',  code: 'Σ Η Δ' },
+                { month: 11,  type: 'S',  code: 'Η Ω Β' },
+                { month: 17,  type: 'L',  code: 'Σ Ν Θ' },
+                { month: 23,  type: 'S',  code: 'Η Μ Γ' },
+                { month: 29,  type: 'SL', code: 'Σ Η Κ' },
+                { month: 35,  type: 'L',  code: 'Σ Α Ε' },
+                { month: 41,  type: 'S',  code: 'Η Π Ζ' },
+                { month: 47,  type: 'L',  code: 'Σ Τ Β' },
+                { month: 53,  type: 'S',  code: 'Η Ρ Ι' },
+                { month: 58,  type: 'L',  code: 'Σ Λ Δ' },
+                { month: 64,  type: 'S',  code: 'Η Ξ Η' },
+                { month: 70,  type: 'SL', code: 'Σ Η Γ' },
+                { month: 76,  type: 'L',  code: 'Σ Φ Α' },
+                { month: 82,  type: 'S',  code: 'Η Χ Θ' },
+                { month: 88,  type: 'L',  code: 'Σ Ψ Ε' },
+                { month: 94,  type: 'S',  code: 'Η Β Κ' },
+                { month: 100, type: 'L',  code: 'Σ Δ Ζ' },
+                { month: 106, type: 'S',  code: 'Η Γ Β' },
+                { month: 111, type: 'SL', code: 'Σ Η Μ' },
+                { month: 117, type: 'L',  code: 'Σ Θ Ι' },
+                { month: 123, type: 'S',  code: 'Η Κ Δ' },
+                { month: 129, type: 'L',  code: 'Σ Ν Η' },
+                { month: 135, type: 'S',  code: 'Η Ο Γ' },
+                { month: 141, type: 'L',  code: 'Σ Π Α' },
+                { month: 147, type: 'S',  code: 'Η Ρ Θ' },
+                { month: 153, type: 'SL', code: 'Σ Η Ε' },
+                { month: 159, type: 'L',  code: 'Σ Τ Κ' },
+                { month: 165, type: 'S',  code: 'Η Υ Ζ' },
+                { month: 170, type: 'L',  code: 'Σ Φ Β' },
+                { month: 176, type: 'S',  code: 'Η Χ Ι' },
+                { month: 182, type: 'L',  code: 'Σ Ψ Δ' },
+                { month: 188, type: 'S',  code: 'Η Ω Η' },
+                { month: 194, type: 'SL', code: 'Σ Η Γ' },
+                { month: 200, type: 'L',  code: 'Σ Α Α' },
+                { month: 206, type: 'S',  code: 'Η Β Θ' },
+                { month: 212, type: 'L',  code: 'Σ Γ Ε' },
+                { month: 218, type: 'S',  code: 'Η Δ Κ' }
+            ]
+        };
+
+        const state = {
+            elapsedDays: 0,
+            isPlaying: false,
+            speedDaysPerSec: 15,
+            viewMode: 'front',
+            crankAngle: 0,
+            lastFrameTime: null,
+            targetAnimationDays: null
+        };
+
+        // Вспомогательные математические функции
+        function mod(n, m) {
+            return ((n % m) + m) % m;
+        }
+
+        function degToRad(deg) {
+            return (deg * Math.PI) / 180;
+        }
+
+        function radToDeg(rad) {
+            return (rad * 180) / Math.PI;
+        }
+
+        // Расчёт всех астрономических углов и состояний по прошедшим суткам
+        function computeAstronomicalState(days) {
+            // Солнце (0° в начале Овна, стартуем с Тельца ~50° для 12 мая)
+            const sunDeg = mod(50 + (days / CONSTANTS.TROPICAL_YEAR) * 360, 360);
+
+            // Луна с механической аномалией Pin-and-Slot (эксцентриситет k1/k2)
+            const meanMoonDeg = mod(110 + (days / CONSTANTS.SIDEREAL_MONTH) * 360, 360);
+            const anomalyRad = degToRad(mod((days / CONSTANTS.ANOMALISTIC_MONTH) * 360, 360));
+            const moonEquationDeg = 6.29 * Math.sin(anomalyRad);
+            const moonDeg = mod(meanMoonDeg + moonEquationDeg, 360);
+
+            // Фаза Луны (угол элонгации от Солнца)
+            const elongation = mod(moonDeg - sunDeg, 360);
+            const illumination = 0.5 * (1 - Math.cos(degToRad(elongation)));
+
+            // Планеты на эпициклах
+            const planets = CONSTANTS.PLANETS.map((p, idx) => {
+                const phaseOffset = idx * 67;
+                const synodicRad = degToRad(mod(phaseOffset + (days / p.synodic) * 360, 360));
+                let lonDeg;
+                if (!p.superior) {
+                    // Внутренние планеты колеблются вокруг Солнца
+                    const offsetDeg = radToDeg(Math.atan2(
+                        p.epicycleR * Math.sin(synodicRad),
+                        1 + p.epicycleR * Math.cos(synodicRad)
+                    ));
+                    lonDeg = mod(sunDeg + offsetDeg, 360);
+                } else {
+                    // Внешние планеты: деферент + эпицикл
+                    const deferentDeg = mod(sunDeg - radToDeg(synodicRad), 360);
+                    const defRad = degToRad(deferentDeg);
+                    const sunRad = degToRad(sunDeg);
+                    const x = Math.cos(defRad) + p.epicycleR * Math.cos(sunRad);
+                    const y = Math.sin(defRad) + p.epicycleR * Math.sin(sunRad);
+                    lonDeg = mod(radToDeg(Math.atan2(y, x)), 360);
+                }
+                return { ...p, lonDeg, synodicRad };
+            });
+
+            // Календарные циклы задней панели
+            const metonicProgress = mod(days, CONSTANTS.METONIC_DAYS) / CONSTANTS.METONIC_DAYS;
+            const metonicYear = Math.floor(metonicProgress * 19) + 1;
+
+            const sarosProgress = mod(days, CONSTANTS.SAROS_DAYS) / CONSTANTS.SAROS_DAYS;
+            const sarosMonth = sarosProgress * 223;
+
+            const exeligmosProgress = mod(days, CONSTANTS.EXELIGMOS_DAYS) / CONSTANTS.EXELIGMOS_DAYS;
+            const olympiadProgress = mod(days, CONSTANTS.OLYMPIAD_DAYS) / CONSTANTS.OLYMPIAD_DAYS;
+            const olympiadYear = Math.floor(olympiadProgress * 4) + 1;
+
+            // Поиск активного затмения на шкале Сароса
+            let activeEclipse = null;
+            for (const ec of CONSTANTS.SAROS_ECLIPSES) {
+                const diff = Math.abs(sarosMonth - ec.month);
+                if (diff < 0.45 || Math.abs(diff - 223) < 0.45) {
+                    activeEclipse = ec;
+                    break;
+                }
+            }
+
+            // Поворот египетского 365-дневного кольца (сдвиг 0.2422 дня в год)
+            const egyptianShiftDeg = mod((days / CONSTANTS.TROPICAL_YEAR) * 0.2422 * (360 / 365), 360);
+
+            return {
+                sunDeg,
+                moonDeg,
+                elongation,
+                illumination,
+                moonEquationDeg,
+                planets,
+                metonicProgress,
+                metonicYear,
+                sarosProgress,
+                sarosMonth,
+                exeligmosProgress,
+                olympiadProgress,
+                olympiadYear,
+                activeEclipse,
+                egyptianShiftDeg,
+                b1Turns: days / CONSTANTS.TROPICAL_YEAR
+            };
+        }
+
+        // Конвертация JDN в дату
+        function jdnToDateString(jdn) {
+            const j = Math.floor(jdn + 0.5);
+            const f = j + 1401 + Math.floor((Math.floor((4 * j + 274277) / 146097) * 3) / 4) - 38;
+            const e = 4 * f + 3;
+            const g = Math.floor((e % 1461) / 4);
+            const h = 5 * g + 2;
+            const day = Math.floor((h % 153) / 5) + 1;
+            const month = ((Math.floor(h / 153) + 2) % 12) + 1;
+            const yearAstro = Math.floor(e / 1461) - 4716 + Math.floor((12 + 2 - month) / 12);
+
+            const months = t('monthsGreg');
+            const mName = months[month - 1];
+
+            if (currentLang === 'zh' || currentLang === 'ja') {
+                if (yearAstro <= 0) {
+                    return `${t('bce')}${1 - yearAstro}年${mName}${day}日`;
+                }
+                return `${t('ce')}${yearAstro}年${mName}${day}日`;
+            }
+
+            if (yearAstro <= 0) {
+                return `${day} ${mName} ${1 - yearAstro} ${t('bce')}`;
+            }
+            return `${day} ${mName} ${yearAstro} ${t('ce')}`;
+        }
+
+        // ==========================================
+        // ОТРИСОВКА НА CANVAS
+        // ==========================================
+        const canvas = document.getElementById('mechCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            render();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Вспомогательная функция отрисовки зубчатого колеса с треугольными античными зубцами
+        function drawGear(cx, cy, outerR, teeth, angleRad, fillStyle, strokeStyle, spokes = 4, innerHoleR = 0) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angleRad);
+
+            const toothDepth = Math.max(3, outerR * 0.065);
+            const rootR = outerR - toothDepth;
+            const step = (Math.PI * 2) / teeth;
+
+            ctx.beginPath();
+            for (let i = 0; i < teeth; i++) {
+                const a0 = i * step;
+                const aMid = a0 + step * 0.5;
+                if (i === 0) {
+                    ctx.moveTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
+                } else {
+                    ctx.lineTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
+                }
+                ctx.lineTo(Math.cos(aMid) * outerR, Math.sin(aMid) * outerR);
+            }
+            ctx.closePath();
+
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+            ctx.lineWidth = 1.1;
+            ctx.strokeStyle = strokeStyle;
+            ctx.stroke();
+
+            // Вырезы со спицами
+            if (spokes > 0 && rootR > 22) {
+                const rimInner = rootR * 0.78;
+                const hubOuter = Math.max(innerHoleR + 5, rootR * 0.24);
+                if (rimInner > hubOuter + 4) {
+                    ctx.fillStyle = '#12100d';
+                    const spokeAngle = 0.22;
+                    const sector = (Math.PI * 2) / spokes;
+                    for (let s = 0; s < spokes; s++) {
+                        const startA = s * sector + spokeAngle;
+                        const endA = (s + 1) * sector - spokeAngle;
+                        if (endA > startA) {
+                            ctx.beginPath();
+                            ctx.arc(0, 0, rimInner, startA, endA);
+                            ctx.arc(0, 0, hubOuter, endA, startA, true);
+                            ctx.closePath();
+                            ctx.fill();
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+
+            // Центральное отверстие оси
+            if (innerHoleR > 0) {
+                ctx.beginPath();
+                ctx.arc(0, 0, innerHoleR, 0, Math.PI * 2);
+                ctx.fillStyle = '#14110d';
+                ctx.fill();
+                ctx.strokeStyle = '#d4af37';
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // Режим 1: Передняя панель
+        function renderFrontDial(w, h, astro) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const R = Math.min(w, h) * 0.46;
+
+            // Корпус из патинированной бронзы
+            const bgGrad = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.05);
+            bgGrad.addColorStop(0, '#2a2319');
+            bgGrad.addColorStop(0.75, '#1d1812');
+            bgGrad.addColorStop(1, '#120f0b');
+            ctx.fillStyle = bgGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 1.03, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 1. Внешнее подвижное кольцо Египетского календаря (365 дней)
+            const rEgyOuter = R;
+            const rEgyInner = R * 0.84;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(degToRad(-astro.egyptianShiftDeg));
+
+            ctx.beginPath();
+            ctx.arc(0, 0, rEgyOuter, 0, Math.PI * 2);
+            ctx.arc(0, 0, rEgyInner, 0, Math.PI * 2, true);
+            ctx.fillStyle = '#2d251a';
+            ctx.fill();
+            ctx.strokeStyle = '#8c6f3e';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Деления 365 дней и названия 12 египетских месяцев
+            for (let d = 0; d < 365; d++) {
+                const a = degToRad((d / 365) * 360 - 90);
+                const isMonthStart = d % 30 === 0 && d < 360;
+                const isTen = d % 10 === 0;
+                const tickLen = isMonthStart ? (rEgyOuter - rEgyInner) : (isTen ? 7 : 3.5);
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * (rEgyOuter - tickLen), Math.sin(a) * (rEgyOuter - tickLen));
+                ctx.lineTo(Math.cos(a) * rEgyOuter, Math.sin(a) * rEgyOuter);
+                ctx.strokeStyle = isMonthStart ? '#d4af37' : 'rgba(212, 175, 55, 0.35)';
+                ctx.lineWidth = isMonthStart ? 1.4 : 0.7;
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#cbb68d';
+            ctx.font = `600 ${Math.max(8, R * 0.036)}px "Cinzel", serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let m = 0; m < 12; m++) {
+                const midAngle = degToRad(((m * 30 + 15) / 365) * 360 - 90);
+                const textR = (rEgyOuter + rEgyInner) / 2;
+                ctx.save();
+                ctx.translate(Math.cos(midAngle) * textR, Math.sin(midAngle) * textR);
+                ctx.rotate(midAngle + Math.PI / 2);
+                ctx.fillText(CONSTANTS.EGYPTIAN_MONTHS[m], 0, 0);
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // 2. Внутреннее кольцо Зодиака (360°)
+            const rZodOuter = rEgyInner - 2;
+            const rZodInner = R * 0.66;
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, rZodOuter, 0, Math.PI * 2);
+            ctx.arc(cx, cy, rZodInner, 0, Math.PI * 2, true);
+            ctx.fillStyle = '#231d14';
+            ctx.fill();
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            for (let deg = 0; deg < 360; deg += 2) {
+                const a = degToRad(deg - 90);
+                const isSign = deg % 30 === 0;
+                const isTen = deg % 10 === 0;
+                const len = isSign ? (rZodOuter - rZodInner) : (isTen ? 7 : 3);
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * (rZodOuter - len), cy + Math.sin(a) * (rZodOuter - len));
+                ctx.lineTo(cx + Math.cos(a) * rZodOuter, cy + Math.sin(a) * rZodOuter);
+                ctx.strokeStyle = isSign ? '#d4af37' : 'rgba(212, 175, 55, 0.4)';
+                ctx.lineWidth = isSign ? 1.5 : 0.7;
+                ctx.stroke();
+            }
+
+            // Символы и греческие имена знаков Зодиака
+            for (let z = 0; z < 12; z++) {
+                const midA = degToRad(z * 30 + 15 - 90);
+                const symR = rZodInner + (rZodOuter - rZodInner) * 0.62;
+                const lblR = rZodInner + (rZodOuter - rZodInner) * 0.26;
+
+                ctx.save();
+                ctx.translate(cx + Math.cos(midA) * symR, cy + Math.sin(midA) * symR);
+                ctx.rotate(midA + Math.PI / 2);
+                ctx.fillStyle = '#f5e1b5';
+                ctx.font = `${Math.max(12, R * 0.065)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(CONSTANTS.ZODIAC[z].sym, 0, 0);
+                ctx.restore();
+
+                ctx.save();
+                ctx.translate(cx + Math.cos(midA) * lblR, cy + Math.sin(midA) * lblR);
+                ctx.rotate(midA + Math.PI / 2);
+                ctx.fillStyle = '#9e8b6c';
+                ctx.font = `600 ${Math.max(6.5, R * 0.025)}px "Cinzel", serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(CONSTANTS.ZODIAC[z].el, 0, 0);
+                ctx.restore();
+            }
+
+            // 3. Внутреннее поле с орбитальными кольцами и стрелками планет
+            ctx.beginPath();
+            ctx.arc(cx, cy, rZodInner - 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#17140f';
+            ctx.fill();
+
+            // Стрелки 5 планет
+            astro.planets.forEach((p, idx) => {
+                const trackR = rZodInner * (0.34 + idx * 0.11);
+                const a = degToRad(p.lonDeg - 90);
+
+                // Орбитальная дорожка
+                ctx.beginPath();
+                ctx.arc(cx, cy, trackR, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.12)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Стрелка планеты
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a) * (rZodInner * 0.94), cy + Math.sin(a) * (rZodInner * 0.94));
+                ctx.strokeStyle = p.color;
+                ctx.globalAlpha = 0.65;
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+
+                // Маркер планеты на своей дорожке
+                const px = cx + Math.cos(a) * trackR;
+                const py = cy + Math.sin(a) * trackR;
+                ctx.beginPath();
+                ctx.arc(px, py, Math.max(6, R * 0.032), 0, Math.PI * 2);
+                ctx.fillStyle = '#241e15';
+                ctx.fill();
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = p.color;
+                ctx.font = `bold ${Math.max(9, R * 0.04)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.sym, px, py + 0.5);
+            });
+
+            // 4. Стрелка Солнца (золотая)
+            const sunA = degToRad(astro.sunDeg - 90);
+            const sunLen = rZodInner * 0.97;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(sunA) * sunLen, cy + Math.sin(sunA) * sunLen);
+            ctx.strokeStyle = '#ffd15c';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Золотой диск Солнца
+            const sx = cx + Math.cos(sunA) * (rZodInner * 0.85);
+            const sy = cy + Math.sin(sunA) * (rZodInner * 0.85);
+            ctx.beginPath();
+            ctx.arc(sx, sy, Math.max(9, R * 0.045), 0, Math.PI * 2);
+            ctx.fillStyle = '#f5b82e';
+            ctx.fill();
+            ctx.strokeStyle = '#fff3c4';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
+
+            // 5. Стрелка Луны с вращающимся двухцветным шариком фаз
+            const moonA = degToRad(astro.moonDeg - 90);
+            const moonLen = rZodInner * 0.96;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(moonA) * moonLen, cy + Math.sin(moonA) * moonLen);
+            ctx.strokeStyle = '#d8e2ec';
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            // Шарик фаз Луны
+            const mx = cx + Math.cos(moonA) * (rZodInner * 0.72);
+            const my = cy + Math.sin(moonA) * (rZodInner * 0.72);
+            const mr = Math.max(8, R * 0.042);
+
+            ctx.translate(mx, my);
+            ctx.rotate(moonA);
+            ctx.beginPath();
+            ctx.arc(0, 0, mr, 0, Math.PI * 2);
+            ctx.fillStyle = '#1b1d21';
+            ctx.fill();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Освещённая половина сферы
+            ctx.beginPath();
+            ctx.arc(0, 0, mr - 0.8, -Math.PI / 2, Math.PI / 2);
+            const termX = Math.cos(degToRad(astro.elongation)) * (mr - 0.8);
+            ctx.ellipse(0, 0, Math.abs(termX), mr - 0.8, 0, Math.PI / 2, -Math.PI / 2, astro.elongation > 180);
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fill();
+            ctx.restore();
+
+            // Центральный коаксиальный штифт
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.055, 0, Math.PI * 2);
+            ctx.fillStyle = '#d4af37';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.022, 0, Math.PI * 2);
+            ctx.fillStyle = '#1c1812';
+            ctx.fill();
+        }
+
+        // Вспомогательная отрисовка Архимедовой спирали (Метона и Сароса)
+        function drawSpiralDial(cx, cy, rOuter, rInner, turns, progress, ticksCount, title, markers = []) {
+            ctx.save();
+            // Фон циферблата
+            ctx.beginPath();
+            ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+            ctx.fillStyle = '#211b13';
+            ctx.fill();
+            ctx.strokeStyle = '#9c7c44';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Спиральная канавка
+            const steps = 320;
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const angle = t * turns * Math.PI * 2 - Math.PI / 2;
+                const rad = rInner + (rOuter - rInner - 8) * (1 - t);
+                const x = cx + Math.cos(angle) * rad;
+                const y = cy + Math.sin(angle) * rad;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#735b34';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            // Деления шкалы вдоль спирали
+            for (let k = 0; k < ticksCount; k++) {
+                const t = k / ticksCount;
+                const angle = t * turns * Math.PI * 2 - Math.PI / 2;
+                const rad = rInner + (rOuter - rInner - 8) * (1 - t);
+                const x1 = cx + Math.cos(angle) * (rad - 3);
+                const y1 = cy + Math.sin(angle) * (rad - 3);
+                const x2 = cx + Math.cos(angle) * (rad + 3);
+                const y2 = cy + Math.sin(angle) * (rad + 3);
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+                ctx.lineWidth = 0.9;
+                ctx.stroke();
+            }
+
+            // Глифы затмений на спирали Сароса
+            markers.forEach(m => {
+                const t = m.month / ticksCount;
+                const angle = t * turns * Math.PI * 2 - Math.PI / 2;
+                const rad = rInner + (rOuter - rInner - 8) * (1 - t);
+                const mx = cx + Math.cos(angle) * rad;
+                const my = cy + Math.sin(angle) * rad;
+
+                ctx.beginPath();
+                ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
+                ctx.fillStyle = m.type.includes('S') ? '#f59e0b' : '#ef4444';
+                ctx.fill();
+            });
+
+            // Вращающаяся стрелка со скользящим бегунком в пазу
+            const ptrAngle = progress * turns * Math.PI * 2 - Math.PI / 2;
+            const pinR = rInner + (rOuter - rInner - 8) * (1 - progress);
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(ptrAngle) * (rOuter - 4), cy + Math.sin(ptrAngle) * (rOuter - 4));
+            ctx.strokeStyle = '#e5c158';
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            // Бегунок в спиральной канавке
+            const px = cx + Math.cos(ptrAngle) * pinR;
+            const py = cy + Math.sin(ptrAngle) * pinR;
+            ctx.beginPath();
+            ctx.arc(px, py, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff3c4';
+            ctx.fill();
+            ctx.strokeStyle = '#9e7828';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Центральная втулка
+            ctx.beginPath();
+            ctx.arc(cx, cy, rInner * 0.45, 0, Math.PI * 2);
+            ctx.fillStyle = '#d4af37';
+            ctx.fill();
+
+            // Подпись шкалы
+            ctx.fillStyle = '#d4af37';
+            ctx.font = 'bold 10px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, cx, cy - rOuter - 7);
+
+            ctx.restore();
+        }
+
+        // Вспомогательная отрисовка малого 4- или 3-секторного циферблата
+        function drawMiniDial(cx, cy, r, progress, labels, title) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#1c1711';
+            ctx.fill();
+            ctx.strokeStyle = '#8c6f3e';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            const n = labels.length;
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                const midA = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2;
+                ctx.fillStyle = '#cbb68d';
+                ctx.font = '600 8px "Inter", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(labels[i], cx + Math.cos(midA) * (r * 0.62), cy + Math.sin(midA) * (r * 0.62));
+            }
+
+            const pA = progress * Math.PI * 2 - Math.PI / 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(pA) * (r * 0.85), cy + Math.sin(pA) * (r * 0.85));
+            ctx.strokeStyle = '#7ad1bc';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#d4af37';
+            ctx.fill();
+
+            ctx.fillStyle = '#9c8c74';
+            ctx.font = '600 9px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, cx, cy + r + 11);
+            ctx.restore();
+        }
+
+        // Режим 2: Задняя панель
+        function renderBackDial(w, h, astro) {
+            const cx = w / 2;
+            const plateW = Math.min(w * 0.78, h * 0.56);
+            const plateH = h * 0.90;
+            const topY = (h - plateH) / 2;
+
+            // Бронзовая задняя пластина
+            ctx.fillStyle = '#1e1912';
+            ctx.strokeStyle = '#6e5735';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(cx - plateW / 2, topY, plateW, plateH, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            const spiralR = Math.min(plateW * 0.36, plateH * 0.21);
+            const topCenterY = topY + plateH * 0.27;
+            const botCenterY = topY + plateH * 0.73;
+
+            // Верхняя спираль: Метонов цикл (19 лет, 5 витков)
+            drawSpiralDial(
+                cx - plateW * 0.06,
+                topCenterY,
+                spiralR,
+                spiralR * 0.24,
+                5,
+                astro.metonicProgress,
+                235,
+                t('canvasMetonic')
+            );
+
+            // Малый циферблат Олимпийских игр справа сверху
+            const miniR = spiralR * 0.42;
+            drawMiniDial(
+                cx + plateW * 0.34,
+                topCenterY + spiralR * 0.35,
+                miniR,
+                astro.olympiadProgress,
+                t('canvasGamesLabels'),
+                t('canvasGames')
+            );
+
+            // Нижняя спираль: Цикл Сароса (18 лет, 4 витка)
+            drawSpiralDial(
+                cx - plateW * 0.06,
+                botCenterY,
+                spiralR,
+                spiralR * 0.24,
+                4,
+                astro.sarosProgress,
+                223,
+                t('canvasSaros'),
+                CONSTANTS.SAROS_ECLIPSES
+            );
+
+            // Малый циферблат Экселигмоса справа снизу (54 года)
+            drawMiniDial(
+                cx + plateW * 0.34,
+                botCenterY + spiralR * 0.35,
+                miniR,
+                astro.exeligmosProgress,
+                t('canvasExLabels'),
+                t('canvasExeligmos')
+            );
+
+            // Легенда глифов затмений внизу пластины
+            ctx.fillStyle = '#a89982';
+            ctx.font = '11px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(t('canvasEclipseLegend'), cx, topY + plateH - 10);
+        }
+
+        // Режим 3: Кинематический рентген шестерён
+        function renderXrayGears(w, h, astro) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const scale = Math.min(w, h) / 520;
+
+            ctx.save();
+            // Чертежная сетка в стиле рентгенограммы
+            ctx.strokeStyle = 'rgba(82, 168, 150, 0.12)';
+            ctx.lineWidth = 1;
+            const gridStep = 26 * scale;
+            for (let x = 0; x < w; x += gridStep) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += gridStep) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            const b1Angle = degToRad(astro.sunDeg);
+
+            // 1. Задний контур: редуктор Метона и Сароса (слева и снизу)
+            const metX = cx - 115 * scale;
+            const metY = cy - 95 * scale;
+            drawGear(metX, metY, 68 * scale, 48, -b1Angle * 0.26, 'rgba(139, 155, 180, 0.22)', '#8b9bb4', 4, 8 * scale);
+
+            const sarX = cx - 105 * scale;
+            const sarY = cy + 105 * scale;
+            drawGear(sarX, sarY, 76 * scale, 56, b1Angle * 0.22, 'rgba(139, 155, 180, 0.22)', '#8b9bb4', 5, 8 * scale);
+
+            // Промежуточные трибы передачи
+            drawGear(cx - 42 * scale, cy - 48 * scale, 30 * scale, 20, b1Angle * 1.4, 'rgba(139, 155, 180, 0.3)', '#9fb1cc', 0, 4 * scale);
+            drawGear(cx - 38 * scale, cy + 52 * scale, 32 * scale, 22, -b1Angle * 1.3, 'rgba(139, 155, 180, 0.3)', '#9fb1cc', 0, 4 * scale);
+
+            // 2. Главное приводное колесо b1 (224 зубца, 4 спицы)
+            const b1R = 148 * scale;
+            drawGear(cx, cy, b1R, 72, b1Angle, 'rgba(229, 184, 66, 0.24)', '#e5b842', 4, 16 * scale);
+
+            // 3. Входная коронная шестерня рукоятки (справа)
+            const crownX = cx + b1R + 18 * scale;
+            const crownY = cy;
+            ctx.save();
+            ctx.fillStyle = 'rgba(229, 184, 66, 0.38)';
+            ctx.strokeStyle = '#ffd15c';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(crownX - 10 * scale, crownY - 42 * scale, 20 * scale, 84 * scale);
+            ctx.strokeRect(crownX - 10 * scale, crownY - 42 * scale, 20 * scale, 84 * scale);
+            // Вал входной рукоятки
+            ctx.fillRect(crownX + 10 * scale, crownY - 5 * scale, 45 * scale, 10 * scale);
+            ctx.strokeRect(crownX + 10 * scale, crownY - 5 * scale, 45 * scale, 10 * scale);
+            ctx.restore();
+
+            // 4. Эпициклические шестерни планет, закреплённые на главном колесе b1
+            const epicycleDist = 86 * scale;
+            astro.planets.forEach((p, idx) => {
+                const mountAngle = b1Angle + (idx * Math.PI * 2) / 5;
+                const ex = cx + Math.cos(mountAngle) * epicycleDist;
+                const ey = cy + Math.sin(mountAngle) * epicycleDist;
+                const epR = (22 + (idx % 2) * 5) * scale;
+
+                drawGear(ex, ey, epR, 18, p.synodicRad, 'rgba(82, 168, 150, 0.32)', '#52a896', 0, 3 * scale);
+
+                // Эксцентриковый палец планеты
+                const pinX = ex + Math.cos(p.synodicRad) * (epR * 0.58);
+                const pinY = ey + Math.sin(p.synodicRad) * (epR * 0.58);
+                ctx.beginPath();
+                ctx.arc(pinX, pinY, 3.2 * scale, 0, Math.PI * 2);
+                ctx.fillStyle = '#a7f3d0';
+                ctx.fill();
+            });
+
+            // 5. Центральный узел Pin-and-Slot (шестерни k1 и k2 на смещённых осях)
+            const k1R = 46 * scale;
+            const moonRad = degToRad(astro.moonDeg);
+            const offsetDist = 7 * scale;
+            const k2X = cx + Math.cos(moonRad) * offsetDist;
+            const k2Y = cy + Math.sin(moonRad) * offsetDist;
+
+            drawGear(cx, cy, k1R, 28, moonRad, 'rgba(224, 108, 83, 0.25)', '#e06c53', 0, 6 * scale);
+            drawGear(k2X, k2Y, k1R * 0.86, 24, moonRad + degToRad(astro.moonEquationDeg * 2), 'rgba(244, 143, 117, 0.35)', '#ff9e85', 0, 5 * scale);
+
+            // Штифт в радиальной прорези (Pin & Slot)
+            const slotPinR = k1R * 0.58;
+            const spx = cx + Math.cos(moonRad) * slotPinR;
+            const spy = cy + Math.sin(moonRad) * slotPinR;
+            ctx.beginPath();
+            ctx.arc(spx, spy, 4.5 * scale, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffe4e6';
+            ctx.fill();
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Подписи узлов на рентгене
+            ctx.fillStyle = '#e5b842';
+            ctx.font = `600 ${Math.max(10, 11 * scale)}px "JetBrains Mono", monospace`;
+            ctx.textAlign = 'left';
+            ctx.fillText(t('xrayB1'), cx + b1R * 0.32, cy - b1R - 8 * scale);
+
+            ctx.fillStyle = '#ff9e85';
+            ctx.fillText(t('xrayPin'), cx + 52 * scale, cy + 16 * scale);
+
+            ctx.fillStyle = '#9fb1cc';
+            ctx.textAlign = 'center';
+            ctx.fillText(t('xrayMeton'), metX, metY - 76 * scale);
+            ctx.fillText(t('xraySaros'), sarX, sarY + 88 * scale);
+
+            ctx.restore();
+        }
+
+        // Главная функция рендера
+        function render() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const w = wrapper.clientWidth;
+            const h = wrapper.clientHeight;
+            if (!w || !h) return;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const astro = computeAstronomicalState(state.elapsedDays);
+
+            if (state.viewMode === 'front') {
+                renderFrontDial(w, h, astro);
+            } else if (state.viewMode === 'back') {
+                renderBackDial(w, h, astro);
+            } else {
+                renderXrayGears(w, h, astro);
+            }
+
+            updateTelemetryUI(astro);
+        }
+
+        // Обновление текстовой телеметрии и календарей в UI
+        function updateTelemetryUI(astro) {
+            const currentJdn = CONSTANTS.EPOCH_JDN + state.elapsedDays;
+            document.getElementById('tele-gregorian').textContent = jdnToDateString(currentJdn);
+
+            // Коринфский лунно-солнечный календарь
+            const lunarMonthsTotal = Math.floor(mod(state.elapsedDays, CONSTANTS.METONIC_DAYS) / CONSTANTS.SYNODIC_MONTH);
+            const corMonths = t('corinthian');
+            const corMonth = corMonths[lunarMonthsTotal % 12];
+            const lunarDay = Math.floor(mod(state.elapsedDays, CONSTANTS.SYNODIC_MONTH)) + 1;
+            document.getElementById('tele-ancient').textContent = `${corMonth}, ${t('dayWord')} ${lunarDay}`;
+
+            // Фаза Луны
+            const illumPct = Math.round(astro.illumination * 100);
+            document.getElementById('tele-moon-phase').textContent = `${illumPct}%`;
+            let moonName = t('moonNew');
+            if (astro.elongation > 15 && astro.elongation < 165) moonName = t('moonWaxing');
+            else if (astro.elongation >= 165 && astro.elongation <= 195) moonName = t('moonFull');
+            else if (astro.elongation > 195 && astro.elongation < 345) moonName = t('moonWaning');
+            document.getElementById('tele-moon-name').textContent = moonName;
+
+            // Аномалия Луны (уравнение центра Pin-and-Slot)
+            const sign = astro.moonEquationDeg >= 0 ? '+' : '';
+            document.getElementById('tele-anomaly').textContent = `${sign}${astro.moonEquationDeg.toFixed(1)}° (${astro.moonEquationDeg >= 0 ? t('fast') : t('slow')})`;
+
+            // Метонов цикл и Олимпийские игры
+            document.getElementById('tele-metonic').textContent = t('metonicFmt')(astro.metonicYear);
+            const olyBadge = document.getElementById('olympiad-badge');
+            if (astro.olympiadYear === 1 && mod(state.elapsedDays, CONSTANTS.OLYMPIAD_DAYS) < 45) {
+                olyBadge.textContent = t('olympiadGames');
+                olyBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-[#4a3719] text-[#ffd15c] border border-[#d4af37] font-semibold';
+            } else {
+                olyBadge.textContent = t('olympiadFmt')(astro.olympiadYear);
+                olyBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-[#2b3b36] text-[#7ad1bc] border border-[#4a7c6f]';
+            }
+
+            // Положение Солнца, Луны и 5 планет по знакам Зодиака
+            const getZodiacStr = (deg) => {
+                const idx = Math.floor(deg / 30) % 12;
+                const d = Math.floor(deg % 30);
+                return `${CONSTANTS.ZODIAC[idx].sym}${d}°`;
+            };
+
+            const planetNames = t('planets');
+            const bodies = [
+                { label: `☀ ${t('sun')}`, deg: astro.sunDeg, color: '#ffd15c' },
+                { label: `☽ ${t('moon')}`, deg: astro.moonDeg, color: '#e2e8f0' },
+                ...astro.planets.map((p, i) => ({ label: `${p.sym} ${planetNames[i] || p.name}`, deg: p.lonDeg, color: p.color }))
+            ];
+
+            const grid = document.getElementById('planets-grid');
+            grid.innerHTML = bodies.map(b => `
+                <div class="bg-[#1b1712] px-2 py-1 rounded border border-[#2e2519] flex justify-between items-center" title="${b.label}">
+                    <span style="color:${b.color}" class="truncate mr-1">${b.label.split(' ')[0]}</span>
+                    <span class="text-[#d6c7ad]">${getZodiacStr(b.deg)}</span>
+                </div>
+            `).join('');
+
+            // Баннер затмений (Сарос)
+            const banner = document.getElementById('eclipse-banner');
+            const ecStatus = document.getElementById('eclipse-status');
+            const ecCode = document.getElementById('eclipse-glyph-code');
+            const ecIcon = document.getElementById('eclipse-icon');
+
+            if (astro.activeEclipse) {
+                banner.classList.add('eclipse-alert');
+                banner.style.background = 'linear-gradient(145deg, #3b1915 0%, #211210 100%)';
+                const typeText = astro.activeEclipse.type === 'S'
+                    ? t('solarEclipse')
+                    : astro.activeEclipse.type === 'L'
+                        ? t('lunarEclipse')
+                        : t('doubleEclipse');
+                ecStatus.textContent = typeText;
+                ecStatus.className = 'text-sm font-bold text-[#fca5a5]';
+                ecCode.textContent = `${t('glyphLabel')}: ${astro.activeEclipse.code}`;
+                ecCode.className = 'font-mono-tech text-xs px-2 py-1 rounded bg-[#451a1a] border border-[#ef4444] text-[#fecaca] shrink-0';
+                ecIcon.textContent = astro.activeEclipse.type === 'S' ? '☀️' : '🌑';
+            } else {
+                banner.classList.remove('eclipse-alert');
+                banner.style.background = '';
+                ecStatus.textContent = t('noEclipse');
+                ecStatus.className = 'text-sm font-semibold text-[#e6dcc8]';
+                ecCode.textContent = `${t('monthShort')} ${Math.floor(astro.sarosMonth) + 1}/223`;
+                ecCode.className = 'font-mono-tech text-xs px-2 py-1 rounded bg-[#14110d] border border-[#3d3121] text-[#8a7a63] shrink-0';
+                ecIcon.textContent = '🔭';
+            }
+
+            // Обороты главного колеса и поворот рукоятки
+            document.getElementById('crank-turns').textContent = t('turnsFmt')(astro.b1Turns.toFixed(2));
+            const visualCrankDeg = mod((state.elapsedDays / CONSTANTS.SYNODIC_MONTH) * 360, 360);
+            document.getElementById('crank-arm').setAttribute('transform', `rotate(${visualCrankDeg} 50 50)`);
+        }
+
+        // ==========================================
+        // ИНТЕРАКТИВНОЕ УПРАВЛЕНИЕ И АНИМАЦИЯ
+        // ==========================================
+
+        function updateViewMetaTexts() {
+            const map = {
+                front: { title: t('viewFrontTitle'), badge: t('viewFrontBadge'), desc: t('viewFrontDesc') },
+                back:  { title: t('viewBackTitle'),  badge: t('viewBackBadge'),  desc: t('viewBackDesc') },
+                xray:  { title: t('viewXrayTitle'),  badge: t('viewXrayBadge'),  desc: t('viewXrayDesc') }
+            };
+            const cur = map[state.viewMode];
+            document.getElementById('view-title').textContent = cur.title;
+            document.getElementById('gear-ratio-badge').textContent = cur.badge;
+            document.getElementById('view-description').textContent = cur.desc;
+        }
+
+        function applyLanguage(lang) {
+            currentLang = I18N[lang] ? lang : 'ru';
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.title = t('pageTitle');
+
+            document.getElementById('ui-title').textContent = t('title');
+            document.getElementById('ui-subtitle').textContent = t('subtitle');
+            document.getElementById('tab-front-label').textContent = t('tabFront');
+            document.getElementById('tab-back-label').textContent = t('tabBack');
+            document.getElementById('tab-xray-label').textContent = t('tabXray');
+
+            document.getElementById('leg-b1').textContent = t('legB1');
+            document.getElementById('leg-epi').textContent = t('legEpi');
+            document.getElementById('leg-pin').textContent = t('legPin');
+            document.getElementById('leg-saros').textContent = t('legSaros');
+
+            document.getElementById('ui-eclipse-monitor').textContent = t('eclipseMonitor');
+            document.getElementById('ui-telemetry-title').textContent = t('telemetryTitle');
+            document.getElementById('ui-lbl-gregorian').textContent = t('lblGregorian');
+            document.getElementById('ui-lbl-ancient').textContent = t('lblAncient');
+            document.getElementById('ui-lbl-moonphase').textContent = t('lblMoonPhase');
+            document.getElementById('ui-lbl-anomaly').textContent = t('lblAnomaly');
+            document.getElementById('ui-lbl-ecliptic').textContent = t('lblEcliptic');
+
+            document.getElementById('ui-drive-title').textContent = t('driveTitle');
+            document.getElementById('ui-drag-hint').textContent = t('dragHint');
+            document.getElementById('play-text').textContent = state.isPlaying ? t('playPause') : t('playStart');
+            document.getElementById('btn-reset').title = t('resetTitle');
+            document.getElementById('ui-speed-title').textContent = t('speedTitle');
+            document.getElementById('speed-label').textContent = `${state.speedDaysPerSec} ${t('speedUnit')}`;
+
+            document.getElementById('btn-step-day').textContent = t('stepDay');
+            document.getElementById('btn-step-month').textContent = t('stepMonth');
+            document.getElementById('btn-step-year').textContent = t('stepYear');
+            document.getElementById('ui-next-eclipse').textContent = t('nextEclipse');
+
+            updateViewMetaTexts();
+            render();
+        }
+
+        document.getElementById('lang-select').addEventListener('change', (e) => {
+            applyLanguage(e.target.value);
+        });
+
+        // Переключение вкладок режимов
+        document.querySelectorAll('#view-tabs .tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#view-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.viewMode = btn.dataset.mode;
+
+                updateViewMetaTexts();
+
+                const legend = document.getElementById('xray-legend');
+                if (state.viewMode === 'xray') legend.classList.remove('hidden');
+                else legend.classList.add('hidden');
+
+                render();
+            });
+        });
+
+        // Кнопка Старт / Пауза
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        function setPlaying(play) {
+            state.isPlaying = play;
+            document.getElementById('play-icon').textContent = play ? '⏸' : '▶';
+            document.getElementById('play-text').textContent = play ? t('playPause') : t('playStart');
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            state.targetAnimationDays = null;
+            setPlaying(!state.isPlaying);
+        });
+
+        // Сброс к исходной эпохе
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.targetAnimationDays = null;
+            setPlaying(false);
+            state.elapsedDays = 0;
+            render();
+        });
+
+        // Слайдер скорости
+        const speedSlider = document.getElementById('speed-slider');
+        speedSlider.addEventListener('input', (e) => {
+            state.speedDaysPerSec = Number(e.target.value);
+            document.getElementById('speed-label').textContent = `${state.speedDaysPerSec} ${t('speedUnit')}`;
+        });
+
+        // Кнопки дискретного шага
+        document.querySelectorAll('.step-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setPlaying(false);
+                const step = Number(btn.dataset.step);
+                state.targetAnimationDays = state.elapsedDays + step;
+            });
+        });
+
+        // Переход к ближайшему затмению на спирали Сароса
+        document.getElementById('btn-next-eclipse').addEventListener('click', () => {
+            setPlaying(false);
+            const currentSarosMonth = (mod(state.elapsedDays, CONSTANTS.SAROS_DAYS) / CONSTANTS.SAROS_DAYS) * 223;
+            let bestDeltaMonths = Infinity;
+
+            for (const ec of CONSTANTS.SAROS_ECLIPSES) {
+                let delta = ec.month - currentSarosMonth;
+                if (delta <= 0.6) delta += 223;
+                if (delta < bestDeltaMonths) {
+                    bestDeltaMonths = delta;
+                }
+            }
+
+            const deltaDays = bestDeltaMonths * CONSTANTS.SYNODIC_MONTH;
+            state.targetAnimationDays = state.elapsedDays + deltaDays;
+        });
+
+        // Интерактивная рукоятка (вращение мышью и касаниями)
+        const crankContainer = document.getElementById('crank-container');
+        let isDraggingCrank = false;
+        let lastPointerAngle = 0;
+
+        function getPointerAngle(clientX, clientY) {
+            const rect = crankContainer.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            return Math.atan2(clientY - cy, clientX - cx);
+        }
+
+        function startCrankDrag(clientX, clientY) {
+            isDraggingCrank = true;
+            state.targetAnimationDays = null;
+            setPlaying(false);
+            lastPointerAngle = getPointerAngle(clientX, clientY);
+        }
+
+        function moveCrankDrag(clientX, clientY) {
+            if (!isDraggingCrank) return;
+            const currentAngle = getPointerAngle(clientX, clientY);
+            let deltaAngle = currentAngle - lastPointerAngle;
+
+            if (deltaAngle > Math.PI) deltaAngle -= Math.PI * 2;
+            if (deltaAngle < -Math.PI) deltaAngle += Math.PI * 2;
+
+            lastPointerAngle = currentAngle;
+
+            // 1 полный оборот рукоятки = 1 синодический лунный месяц (~29.53 дня)
+            const deltaDays = (deltaAngle / (Math.PI * 2)) * CONSTANTS.SYNODIC_MONTH;
+            state.elapsedDays += deltaDays;
+            render();
+        }
+
+        crankContainer.addEventListener('mousedown', (e) => startCrankDrag(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => moveCrankDrag(e.clientX, e.clientY));
+        window.addEventListener('mouseup', () => { isDraggingCrank = false; });
+
+        crankContainer.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                e.preventDefault();
+                startCrankDrag(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if (isDraggingCrank && e.touches.length > 0) {
+                moveCrankDrag(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => { isDraggingCrank = false; });
+
+        // Главный цикл анимации
+        function animationLoop(timestamp) {
+            if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+            const dt = Math.min((timestamp - state.lastFrameTime) / 1000, 0.1);
+            state.lastFrameTime = timestamp;
+
+            if (state.isPlaying) {
+                state.elapsedDays += state.speedDaysPerSec * dt;
+                render();
+            } else if (state.targetAnimationDays !== null) {
+                const diff = state.targetAnimationDays - state.elapsedDays;
+                if (Math.abs(diff) < 0.02) {
+                    state.elapsedDays = state.targetAnimationDays;
+                    state.targetAnimationDays = null;
+                } else {
+                    state.elapsedDays += diff * Math.min(1, dt * 7);
+                }
+                render();
+            }
+
+            requestAnimationFrame(animationLoop);
+        }
+
+        // Инициализация после загрузки страницы
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(animationLoop);
+        };
+    </script>
+</body>
+</html>
