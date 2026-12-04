@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Антикитерский Механизм — Интерактивный Симулятор</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bronze-dark: #1c1915;
+            --bronze-panel: #26211a;
+            --bronze-border: #5c4b32;
+            --brass-light: #d4af37;
+            --brass-mid: #a68236;
+            --patina: #4a7c6f;
+            --patina-glow: rgba(74, 124, 111, 0.35);
+        }
+
+        body {
+            background-color: #11100e;
+            color: #e6dcc8;
+            font-family: 'Inter', sans-serif;
+            background-image: 
+                linear-gradient(rgba(92, 75, 50, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(92, 75, 50, 0.08) 1px, transparent 1px);
+            background-size: 28px 28px;
+            overflow-x: hidden;
+        }
+
+        .font-antique {
+            font-family: 'Cinzel', serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .bronze-card {
+            background: linear-gradient(145deg, #252019 0%, #191611 100%);
+            border: 1px solid #4d3f2b;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(212, 175, 55, 0.15);
+        }
+
+        .tab-btn {
+            transition: all 0.25s ease;
+            border: 1px solid #4d3f2b;
+            background: #1d1914;
+            color: #a89982;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(180deg, #4f3e26 0%, #332717 100%);
+            border-color: #d4af37;
+            color: #f5e6c4;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+        }
+
+        .btn-mech {
+            background: linear-gradient(180deg, #362c1e 0%, #241d14 100%);
+            border: 1px solid #695335;
+            color: #e8d8b5;
+            transition: all 0.15s ease;
+        }
+
+        .btn-mech:hover {
+            border-color: #d4af37;
+            background: linear-gradient(180deg, #473926 0%, #2e2519 100%);
+        }
+
+        .btn-mech:active {
+            transform: translateY(1px);
+        }
+
+        /* Кастомный ползунок */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            background: #332a1d;
+            border: 1px solid #5c4b32;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #f3d266 0%, #9e7828 100%);
+            border: 1px solid #fff3c4;
+            margin-top: -7px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.8);
+        }
+
+        /* Виртуальная рукоятка */
+        #crank-container {
+            touch-action: none;
+            user-select: none;
+        }
+
+        .eclipse-alert {
+            animation: pulseEclipse 1.5s infinite;
+        }
+
+        @keyframes pulseEclipse {
+            0%, 100% { box-shadow: 0 0 8px rgba(220, 38, 38, 0.4); border-color: #ef4444; }
+            50% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.9); border-color: #fca5a5; }
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        .nav-link {
+            position: relative;
+            transition: color 0.2s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -4px;
+            width: 0;
+            height: 2px;
+            background: #d4af37;
+            transition: width 0.25s ease;
+        }
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .bronze-input {
+            background-color: #14110d;
+            border: 1px solid #5c4b32;
+            color: #f2dfb6;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .bronze-input:focus {
+            outline: none;
+            border-color: #d4af37;
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Верхняя навигационная шапка музейно-инженерного портала -->
+    <header class="border-b border-[#4d3f2b] bg-[#16130f]/95 backdrop-blur-md px-4 py-3 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-3">
+            <div class="flex items-center justify-between w-full lg:w-auto gap-3">
+                <a href="#top" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 rounded-full border border-[#d4af37] flex items-center justify-center bg-[#261f16] shadow-inner group-hover:scale-105 transition">
+                        <svg class="w-6 h-6 text-[#d4af37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                            <circle cx="12" cy="12" r="9"/>
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-antique text-base sm:text-lg font-bold tracking-wider text-[#f2dfb6] block leading-tight">АНТИКИТЕРСКИЙ МЕХАНИЗМ</span>
+                        <span class="text-[11px] text-[#9c8c74] block">Инженерно-астрономический портал • II в. до н.э.</span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Навигационное меню сайта -->
+            <nav class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs sm:text-sm font-medium text-[#cbb894]">
+                <a href="#simulator-section" class="nav-link hover:text-[#f2dfb6]">Интерактивный симулятор</a>
+                <a href="#kinematics-section" class="nav-link hover:text-[#f2dfb6]">Кинематическая схема</a>
+                <a href="#history-section" class="nav-link hover:text-[#f2dfb6]">История и устройство</a>
+                <a href="#manual-section" class="nav-link hover:text-[#f2dfb6]">Инструкция</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Вводный музейный баннер (Hero) -->
+    <section id="top" class="border-b border-[#3d3121] bg-gradient-to-b from-[#1b1712] via-[#15120e] to-[#11100e] px-4 py-7 sm:py-10">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-8 space-y-3">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#241e16] border border-[#5c4b32] text-[11px] font-mono-tech text-[#d4af37]">
+                    <span>НАЦИОНАЛЬНЫЙ АРХЕОЛОГИЧЕСКИЙ МУЗЕЙ (АФИНЫ) • ЭКСПОНАТ X 15087</span>
+                </div>
+                <h1 class="font-antique text-2xl sm:text-4xl font-bold text-[#f5e6c4] leading-tight">
+                    Первый в мире аналоговый астрономический компьютер
+                </h1>
+                <p class="text-xs sm:text-sm text-[#b5a48b] max-w-3xl leading-relaxed">
+                    Реконструкция древнегреческого шестерёнчатого вычислителя (около 150–100 гг. до н. э.). Установите любую историческую или современную дату, вращайте боковую рукоятку и наблюдайте, как 37 бронзовых шестерён рассчитывают движение Солнца, фазы Луны, петли пяти планет и циклы затмений.
+                </p>
+            </div>
+            <div class="lg:col-span-4 flex flex-wrap lg:justify-end gap-2.5">
+                <a href="#simulator-section" class="px-5 py-3 rounded-xl font-semibold text-xs sm:text-sm bg-gradient-to-r from-[#8c6b26] via-[#c49b3b] to-[#8c6b26] text-[#14110d] shadow-lg hover:brightness-110 transition">
+                    ⚙️ Открыть вычислитель
+                </a>
+                <a href="#kinematics-section" class="btn-mech px-4 py-3 rounded-xl font-medium text-xs sm:text-sm">
+                    📐 Изучить передачи
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 1: ИНТЕРАКТИВНЫЙ СИМУЛЯТОР -->
+    <section id="simulator-section" class="max-w-7xl w-full mx-auto px-3 sm:px-5 pt-6 pb-8 scroll-mt-16">
+        
+        <!-- Заголовок раздела + Переключатель режимов просмотра -->
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 mb-4">
+            <div>
+                <h2 class="font-antique text-xl sm:text-2xl font-bold text-[#f2dfb6]">Интерактивный вычислитель</h2>
+                <p class="text-xs text-[#9c8c74]">Выберите проекцию механизма и установите целевую дату расчёта</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2" id="view-tabs">
+                <button data-mode="front" class="tab-btn active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                    <span>☀️</span> Передняя панель
+                </button>
+                <button data-mode="back" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                    <span>🌑</span> Задняя панель
+                </button>
+                <button data-mode="xray" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                    <span>⚙️</span> Кинематический рентген
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        
+            <!-- Главный визуальный блок (7 колонок на десктопе) -->
+            <div class="lg:col-span-7 bronze-card rounded-2xl p-3 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <span id="view-title" class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#d4af37]">
+                        Передняя панель: Зодиак, Солнце, Луна и 5 планет
+                    </span>
+                    <span class="text-xs font-mono-tech text-[#8a7a63]" id="gear-ratio-badge">
+                        Ось b1 → Коаксиальные трубки
+                    </span>
+                </div>
+
+                <!-- Контейнер адаптивного Canvas -->
+                <div id="canvas-wrapper" class="relative w-full aspect-square max-h-[640px] mx-auto rounded-xl bg-[#12100d] border border-[#3d3121] flex items-center justify-center overflow-hidden">
+                    <canvas id="mechCanvas"></canvas>
+                    
+                    <!-- Всплывающая подсказка по узлам в режиме рентгена -->
+                    <div id="xray-legend" class="hidden absolute bottom-2.5 left-2.5 right-2.5 bg-[#171410]/90 backdrop-blur-sm border border-[#5c4b32] rounded-lg p-2.5 text-[11px] sm:text-xs text-[#d6c7ad] grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#e5b842]"></span>Привод b1 (Солнце)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#52a896]"></span>Эпициклы планет</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#e06c53]"></span>Штифт Pin & Slot</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#8b9bb4]"></span>Редуктор Сароса</div>
+                    </div>
+                </div>
+
+                <!-- Подпись под чертежом -->
+                <p id="view-description" class="mt-2.5 text-xs text-[#a6957c] leading-relaxed px-1">
+                    Внешнее кольцо — 365-дневный египетский календарь (подвижное для учёта високосных лет), внутреннее — 12 знаков Зодиака. Стрелки показывают истинную эклиптическую долготу Солнца, Луны (с вращающимся шариком фаз) и пяти планет на эпициклах.
+                </p>
+            </div>
+
+            <!-- Правая колонка: Установка даты, Телеметрия и Привод (5 колонок) -->
+            <aside class="lg:col-span-5 flex flex-col gap-4">
+
+                <!-- НОВЫЙ БЛОК: Интерактивная установка произвольной даты -->
+                <div class="bronze-card rounded-2xl p-4 space-y-3 border border-[#695335]">
+                    <div class="flex items-center justify-between border-b border-[#3d3121] pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#d4af37] flex items-center gap-1.5">
+                            <span>📅</span> Установка даты и эпохи
+                        </h3>
+                        <button id="btn-today" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#2b3b36] hover:bg-[#364d46] text-[#8ce8d2] border border-[#4a7c6f] transition">
+                            Сегодня (2026)
+                        </button>
+                    </div>
+
+                    <!-- Поля ввода: День, Месяц, Год, Эра (до н.э. / н.э.) -->
+                    <div class="grid grid-cols-12 gap-2 text-xs">
+                        <div class="col-span-3">
+                            <label for="input-day" class="block text-[10px] text-[#9c8c74] mb-1">День</label>
+                            <input id="input-day" type="number" min="1" max="31" value="12" class="bronze-input w-full px-2 py-2 rounded-lg font-mono-tech text-center">
+                        </div>
+                        <div class="col-span-4">
+                            <label for="input-month" class="block text-[10px] text-[#9c8c74] mb-1">Месяц</label>
+                            <select id="input-month" class="bronze-input w-full px-2 py-2 rounded-lg">
+                                <option value="1">Январь</option>
+                                <option value="2">Февраль</option>
+                                <option value="3">Март</option>
+                                <option value="4">Апрель</option>
+                                <option value="5" selected>Май</option>
+                                <option value="6">Июнь</option>
+                                <option value="7">Июль</option>
+                                <option value="8">Август</option>
+                                <option value="9">Сентябрь</option>
+                                <option value="10">Октябрь</option>
+                                <option value="11">Ноябрь</option>
+                                <option value="12">Декабрь</option>
+                            </select>
+                        </div>
+                        <div class="col-span-3">
+                            <label for="input-year" class="block text-[10px] text-[#9c8c74] mb-1">Год</label>
+                            <input id="input-year" type="number" min="1" max="9999" value="178" class="bronze-input w-full px-2 py-2 rounded-lg font-mono-tech text-center">
+                        </div>
+                        <div class="col-span-2">
+                            <label for="input-era" class="block text-[10px] text-[#9c8c74] mb-1">Эра</label>
+                            <select id="input-era" class="bronze-input w-full px-1.5 py-2 rounded-lg text-[11px]">
+                                <option value="BCE" selected>до н.э.</option>
+                                <option value="CE">н.э.</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Режим перехода и кнопка применения -->
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-0.5">
+                        <label class="inline-flex items-center gap-2 text-[11px] text-[#bba888] cursor-pointer select-none">
+                            <input id="chk-smooth-rewind" type="checkbox" checked class="accent-[#d4af37] w-3.5 h-3.5 rounded">
+                            <span>Плавная перемотка шестерён</span>
+                        </label>
+                        <button id="btn-apply-date" class="px-4 py-2 rounded-xl font-semibold text-xs bg-gradient-to-r from-[#695022] to-[#967332] hover:brightness-110 text-[#fff5dc] border border-[#d4af37] transition shadow">
+                            Установить дату
+                        </button>
+                    </div>
+
+                    <!-- Исторические и астрономические пресеты -->
+                    <div class="pt-1 border-t border-[#33291c]">
+                        <div class="text-[10px] uppercase tracking-wider text-[#8a7a63] mb-1.5">Исторические эпохи и затмения:</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" class="preset-btn btn-mech px-2 py-1 rounded-md text-[11px]" data-d="28" data-m="5" data-y="585" data-era="BCE" title="Солнечное затмение, предсказанное Фалесом Милетским">
+                                585 до н.э. Затмение Фалеса
+                            </button>
+                            <button type="button" class="preset-btn btn-mech px-2 py-1 rounded-md text-[11px]" data-d="12" data-m="5" data-y="178" data-era="BCE" title="Базовая астрономическая эпоха калибровки шкал">
+                                178 до н.э. Эпоха калибровки
+                            </button>
+                            <button type="button" class="preset-btn btn-mech px-2 py-1 rounded-md text-[11px]" data-d="15" data-m="6" data-y="150" data-era="BCE" title="Предполагаемое время создания механизма на о. Родос">
+                                150 до н.э. Создание прибора
+                            </button>
+                            <button type="button" class="preset-btn btn-mech px-2 py-1 rounded-md text-[11px]" data-d="10" data-m="9" data-y="87" data-era="BCE" title="Гибель римского торгового судна у острова Антикитера">
+                                87 до н.э. Кораблекрушение
+                            </button>
+                            <button type="button" class="preset-btn btn-mech px-2 py-1 rounded-md text-[11px]" data-d="17" data-m="5" data-y="1901" data-era="CE" title="Обнаружение фрагментов ныряльщиками за губками">
+                                1901 Находка в море
+                            </button>
+                            <button type="button" class="preset-btn btn-mech px-2 py-1 rounded-md text-[11px]" data-d="12" data-m="8" data-y="2026" data-era="CE" title="Полное солнечное затмение 12 августа 2026 года">
+                                12.08.2026 Затмение
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Блок 1: Индикатор затмений и статуса -->
+                <div id="eclipse-banner" class="bronze-card rounded-2xl p-3.5 border border-[#4d3f2b] transition-all">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div id="eclipse-icon" class="w-9 h-9 rounded-full bg-[#241e16] border border-[#5c4b32] flex items-center justify-center text-lg">
+                                🔭
+                            </div>
+                            <div>
+                                <div class="text-[11px] uppercase tracking-wider text-[#9c8c74]">Монитор Затмений (Сарос)</div>
+                                <div id="eclipse-status" class="text-sm font-semibold text-[#e6dcc8]">Нет активного затмения</div>
+                            </div>
+                        </div>
+                        <span id="eclipse-glyph-code" class="font-mono-tech text-xs px-2 py-1 rounded bg-[#14110d] border border-[#3d3121] text-[#8a7a63]">
+                            ---
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Блок 2: Астрономическая телеметрия -->
+                <div class="bronze-card rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-[#3d3121] pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#d4af37]">Телеметрия и Календари</h3>
+                        <span id="olympiad-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#2b3b36] text-[#7ad1bc] border border-[#4a7c6f]">
+                            Олимпиада: Год 1
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 text-xs">
+                        <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                            <div class="text-[#8a7a63] mb-0.5">Установленная дата</div>
+                            <div id="tele-gregorian" class="font-mono-tech font-semibold text-sm text-[#f2dfb6]">12 мая 178 до н.э.</div>
+                        </div>
+                        <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                            <div class="text-[#8a7a63] mb-0.5">Античный (Коринфский)</div>
+                            <div id="tele-ancient" class="font-semibold text-sm text-[#d4af37]">Панемос, День 14</div>
+                        </div>
+                        <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                            <div class="text-[#8a7a63] mb-0.5">Фаза Луны</div>
+                            <div class="flex items-center justify-between">
+                                <span id="tele-moon-phase" class="font-mono-tech font-semibold text-sm text-[#e6dcc8]">50.0%</span>
+                                <span id="tele-moon-name" class="text-[11px] text-[#7ad1bc]">Растущая</span>
+                            </div>
+                        </div>
+                        <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                            <div class="text-[#8a7a63] mb-0.5">Аномалия Луны (Pin-Slot)</div>
+                            <div id="tele-anomaly" class="font-mono-tech font-semibold text-sm text-[#e08a53]">+2.4° (ускорение)</div>
+                        </div>
+                    </div>
+
+                    <!-- Положения небесных тел -->
+                    <div class="bg-[#14110d] p-2.5 rounded-xl border border-[#33291c]">
+                        <div class="text-[11px] text-[#8a7a63] mb-1.5 flex justify-between">
+                            <span>Положение на эклиптике (Зодиак)</span>
+                            <span id="tele-metonic">Метонов цикл: год 1/19</span>
+                        </div>
+                        <div id="planets-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 text-[11px] font-mono-tech">
+                            <!-- Заполняется скриптом -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Блок 3: Привод и управление временем -->
+                <div class="bronze-card rounded-2xl p-4 space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#3d3121] pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#d4af37]">Привод Механизма</h3>
+                        <span id="crank-turns" class="font-mono-tech text-xs text-[#9c8c74]">Оборотов b1: 0.00</span>
+                    </div>
+
+                    <div class="flex items-center gap-4">
+                        <!-- Виртуальная боковая рукоятка -->
+                        <div class="flex flex-col items-center">
+                            <div id="crank-container" class="w-24 h-24 rounded-full bg-[#14110d] border-2 border-[#5c4b32] relative flex items-center justify-center cursor-grab active:cursor-grabbing shadow-inner" title="Потяните по кругу, чтобы вращать рукоятку">
+                                <svg id="crank-svg" class="w-full h-full" viewBox="0 0 100 100">
+                                    <!-- Шкала -->
+                                    <circle cx="50" cy="50" r="42" fill="none" stroke="#33291c" stroke-width="2" stroke-dasharray="4 4"/>
+                                    <circle cx="50" cy="50" r="10" fill="#3d3121" stroke="#d4af37" stroke-width="1.5"/>
+                                    <!-- Рычаг рукоятки -->
+                                    <g id="crank-arm">
+                                        <rect x="47" y="14" width="6" height="36" rx="3" fill="url(#brassGrad)"/>
+                                        <circle cx="50" cy="14" r="9" fill="#d4af37" stroke="#fff2c2" stroke-width="1.5"/>
+                                        <circle cx="50" cy="14" r="3.5" fill="#4a391e"/>
+                                    </g>
+                                    <defs>
+                                        <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="0">
+                                            <stop offset="0%" stop-color="#8c6b26"/>
+                                            <stop offset="50%" stop-color="#e3c15c"/>
+                                            <stop offset="100%" stop-color="#78591c"/>
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                            </div>
+                            <span class="text-[10px] text-[#8a7a63] mt-1">Вращайте мышью</span>
+                        </div>
+
+                        <!-- Кнопки воспроизведения и скорость -->
+                        <div class="flex-1 space-y-3">
+                            <div class="flex gap-2">
+                                <button id="btn-play-pause" class="flex-1 btn-mech py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2">
+                                    <span id="play-icon">▶</span> <span id="play-text">Запустить привод</span>
+                                </button>
+                                <button id="btn-reset" class="btn-mech py-2.5 px-3 rounded-xl text-xs" title="Сбросить на базовую эпоху (178 до н.э.)">
+                                    ↺
+                                </button>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-[#9c8c74]">Скорость вращения:</span>
+                                    <span id="speed-label" class="font-mono-tech text-[#d4af37]">15 дн/сек</span>
+                                </div>
+                                <input id="speed-slider" type="range" min="-60" max="120" value="15" step="1" class="w-full">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Дискретные шаги по времени -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button data-step="1" class="step-btn btn-mech py-2 px-2 rounded-lg text-xs font-medium">
+                            +1 день
+                        </button>
+                        <button data-step="29.53059" class="step-btn btn-mech py-2 px-2 rounded-lg text-xs font-medium">
+                            +1 лун. мес.
+                        </button>
+                        <button data-step="365.2422" class="step-btn btn-mech py-2 px-2 rounded-lg text-xs font-medium">
+                            +1 год
+                        </button>
+                    </div>
+
+                    <!-- Поиск ближайшего затмения -->
+                    <button id="btn-next-eclipse" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#3a281d] via-[#593524] to-[#3a281d] border border-[#c96a42] text-[#ffd7c2] hover:brightness-110 transition flex items-center justify-center gap-2 shadow-md">
+                        <span>🌒</span> Перейти к ближайшему затмению
+                    </button>
+                </div>
+
+            </aside>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 2: КИНЕМАТИЧЕСКАЯ СХЕМА И ПЕРЕДАЧИ -->
+    <section id="kinematics-section" class="border-t border-[#3d3121] bg-[#14110d]/90 px-4 py-10 scroll-mt-16">
+        <div class="max-w-7xl mx-auto space-y-6">
+            <div class="max-w-3xl">
+                <span class="text-[11px] font-mono-tech uppercase tracking-widest text-[#d4af37]">Инженерная архитектура</span>
+                <h2 class="font-antique text-2xl sm:text-3xl font-bold text-[#f2dfb6] mt-1">Кинематическая схема и зубчатые передачи</h2>
+                <p class="text-xs sm:text-sm text-[#a6957c] mt-2 leading-relaxed">
+                    Внутри бронзового корпуса размером 34 × 18 × 9 см скрывалась плотно упакованная система из 37 шестерён с треугольным профилем зубцов (шаг около 1.5 мм). Единый входной вал распределял крутящий момент одновременно на семь астрономических контуров.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bronze-card rounded-2xl p-4 space-y-2">
+                    <div class="w-9 h-9 rounded-lg bg-[#2e2416] border border-[#d4af37] flex items-center justify-center text-base">⚙️</div>
+                    <h3 class="font-antique font-bold text-sm text-[#f2dfb6]">Главное колесо b1 (224 зубца)</h3>
+                    <p class="text-xs text-[#a6957c] leading-relaxed">
+                        Крупнейшая шестерня диаметром ~130 мм с четырьмя спицами. Совершает 1 оборот за тропический год (365.2422 суток) и несёт на себе эпициклические платформы для расчёта положений планет.
+                    </p>
+                </div>
+
+                <div class="bronze-card rounded-2xl p-4 space-y-2">
+                    <div class="w-9 h-9 rounded-lg bg-[#331e19] border border-[#e06c53] flex items-center justify-center text-base">🔩</div>
+                    <h3 class="font-antique font-bold text-sm text-[#f2dfb6]">Узел Pin-and-Slot (k1 / k2)</h3>
+                    <p class="text-xs text-[#a6957c] leading-relaxed">
+                        Две шестерни на смещённых на 1.1 мм осях: штифт нижней входит в радиальную прорезь верхней. Это механически воспроизводит второй закон Кеплера — ускорение Луны в перигее и замедление в апогее.
+                    </p>
+                </div>
+
+                <div class="bronze-card rounded-2xl p-4 space-y-2">
+                    <div class="w-9 h-9 rounded-lg bg-[#1d2e29] border border-[#4a7c6f] flex items-center justify-center text-base">🌀</div>
+                    <h3 class="font-antique font-bold text-sm text-[#f2dfb6]">Передача Метона (235/19)</h3>
+                    <p class="text-xs text-[#a6957c] leading-relaxed">
+                        Редуктор согласует солнечный и лунный календари: 19 тропических лет с точностью до двух часов равны 235 синодическим месяцам. Стрелка движется по 5-витковой спирали Архимеда.
+                    </p>
+                </div>
+
+                <div class="bronze-card rounded-2xl p-4 space-y-2">
+                    <div class="w-9 h-9 rounded-lg bg-[#2e211b] border border-[#c96a42] flex items-center justify-center text-base">🌒</div>
+                    <h3 class="font-antique font-bold text-sm text-[#f2dfb6]">Редуктор Сароса (223/19)</h3>
+                    <p class="text-xs text-[#a6957c] leading-relaxed">
+                        Шестерня e3 с редким простым числом зубцов (223) задаёт цикл повторяемости затмений (18 лет 11 дней 8 часов). Вспомогательный циферблат Экселигмоса добавляет поправку +8 или +16 часов.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 3: ИСТОРИЧЕСКАЯ СПРАВКА И УСТРОЙСТВО -->
+    <section id="history-section" class="border-t border-[#3d3121] px-4 py-10 scroll-mt-16">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 space-y-4">
+                <span class="text-[11px] font-mono-tech uppercase tracking-widest text-[#d4af37]">Археология и история науки</span>
+                <h2 class="font-antique text-2xl sm:text-3xl font-bold text-[#f2dfb6]">От кораблекрушения до рентгеновской томографии</h2>
+                <p class="text-xs sm:text-sm text-[#b5a48b] leading-relaxed">
+                    Весной 1901 года греческие ныряльщики за губками обнаружили у берегов острова Антикитера останки римского торгового судна, затонувшего в первой половине I века до н. э. Среди мраморных статуй и амфор был поднят неприметный комок окисленной бронзы, расколовшийся после высыхания и открывший миру сложнейшие зубчатые колёса.
+                </p>
+                <p class="text-xs sm:text-sm text-[#b5a48b] leading-relaxed">
+                    Лишь в XXI веке благодаря трёхмерной компьютерной микротомографии высокого разрешения (проект AMRP) удалось прочесть более 3 000 скрытых греческих символов на внутренних пластинах и восстановить полную кинематику передних планетарных передач.
+                </p>
+            </div>
+
+            <!-- Хронологическая лента -->
+            <div class="lg:col-span-6 bronze-card rounded-2xl p-5 space-y-3.5">
+                <h3 class="font-antique font-bold text-base text-[#d4af37] border-b border-[#3d3121] pb-2">Ключевые вехи</h3>
+                <div class="space-y-3 text-xs">
+                    <div class="flex gap-3">
+                        <span class="font-mono-tech font-bold text-[#d4af37] shrink-0 w-24">~150 до н.э.</span>
+                        <span class="text-[#cfc0a5]">Создание механизма в мастерской, связанной с астрономической школой Гиппарха на острове Родос или традицией Архимеда в Сиракузах.</span>
+                    </div>
+                    <div class="flex gap-3">
+                        <span class="font-mono-tech font-bold text-[#d4af37] shrink-0 w-24">~87–60 до н.э.</span>
+                        <span class="text-[#cfc0a5]">Кораблекрушение римского судна у острова Антикитера между Пелопоннесом и Критом.</span>
+                    </div>
+                    <div class="flex gap-3">
+                        <span class="font-mono-tech font-bold text-[#d4af37] shrink-0 w-24">1901–1902 гг.</span>
+                        <span class="text-[#cfc0a5]">Подъём 82 фрагментов со дна моря; археолог Валериос Стаис впервые замечает внутри бронзовых пластин зубчатые шестерни.</span>
+                    </div>
+                    <div class="flex gap-3">
+                        <span class="font-mono-tech font-bold text-[#d4af37] shrink-0 w-24">1974–2021 гг.</span>
+                        <span class="text-[#cfc0a5]">Радиография Дерека де Солла Прайса и компьютерная томография группы Тони Фрита полностью расшифровывают календарные спирали и планетарный блок.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 4: ИНСТРУКЦИЯ ПО УПРАВЛЕНИЮ -->
+    <section id="manual-section" class="border-t border-[#3d3121] bg-[#14110d]/90 px-4 py-10 scroll-mt-16">
+        <div class="max-w-7xl mx-auto space-y-5">
+            <div>
+                <span class="text-[11px] font-mono-tech uppercase tracking-widest text-[#d4af37]">Руководство пользователя</span>
+                <h2 class="font-antique text-2xl font-bold text-[#f2dfb6] mt-1">Как работать с симулятором</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div class="bronze-card rounded-2xl p-4 space-y-1.5">
+                    <div class="font-bold text-[#f2dfb6] text-sm">1. Установка любой даты</div>
+                    <p class="text-[#a6957c] leading-relaxed">
+                        Введите день, месяц, год и выберите эру (<span class="text-[#f2dfb6]">до н.э.</span> или <span class="text-[#f2dfb6]">н.э.</span>), либо нажмите на один из исторических пресетов. С включённой опцией «Плавная перемотка» вы увидите ускоренное вращение всех передач до целевой даты.
+                    </p>
+                </div>
+                <div class="bronze-card rounded-2xl p-4 space-y-1.5">
+                    <div class="font-bold text-[#f2dfb6] text-sm">2. Ручной и моторный привод</div>
+                    <p class="text-[#a6957c] leading-relaxed">
+                        Потяните за латунную рукоятку в правом нижнем блоке мышью или пальцем, используйте кнопки дискретного шага (<span class="text-[#f2dfb6]">+1 день</span>, <span class="text-[#f2dfb6]">+1 лун. мес.</span>, <span class="text-[#f2dfb6]">+1 год</span>) или запустите непрерывный ход с регулировкой скорости.
+                    </p>
+                </div>
+                <div class="bronze-card rounded-2xl p-4 space-y-1.5">
+                    <div class="font-bold text-[#f2dfb6] text-sm">3. Поиск затмений и телеметрия</div>
+                    <p class="text-[#a6957c] leading-relaxed">
+                        Кнопка <span class="text-[#ffd7c2]">«Перейти к ближайшему затмению»</span> автоматически прокрутит спираль Сароса к следующему солнечному (Η) или лунному (Σ) затмению и покажет выгравированный на шкале глиф.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ФУТЕР САЙТА -->
+    <footer class="border-t border-[#4d3f2b] bg-[#120f0c] px-4 py-6 text-xs text-[#8a7a63]">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div>
+                <span class="font-antique text-[#cbb894] font-semibold">АНТИКИТЕРСКИЙ МЕХАНИЗМ</span> — Интерактивная научная реконструкция (базовая эпоха калибровки: 12 мая 178 г. до н. э.)
+            </div>
+            <div class="font-mono-tech text-[11px]">
+                Кинематическая модель: 37 шестерён • Сарос 223 • Метон 235
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * МАТЕМАТИЧЕСКАЯ И АСТРОНОМИЧЕСКАЯ МОДЕЛЬ АНТИКИТЕРСКОГО МЕХАНИЗМА
+         * Основана на кинематической схеме Тони Фрита (2006–2021) и данных томографии AMRP.
+         */
+
+        const CONSTANTS = {
+// ... existing code ... -->
+            SAROS_ECLIPSES: [
+                { month: 5,   type: 'L',  code: 'Σ Η Δ' },
+                { month: 11,  type: 'S',  code: 'Η Ω Β' },
+                { month: 17,  type: 'L',  code: 'Σ Ν Θ' },
+                { month: 23,  type: 'S',  code: 'Η Μ Γ' },
+                { month: 29,  type: 'SL', code: 'Σ Η Κ' },
+                { month: 35,  type: 'L',  code: 'Σ Α Ε' },
+                { month: 41,  type: 'S',  code: 'Η Π Ζ' },
+                { month: 47,  type: 'L',  code: 'Σ Τ Β' },
+                { month: 53,  type: 'S',  code: 'Η Ρ Ι' },
+                { month: 58,  type: 'L',  code: 'Σ Λ Δ' },
+                { month: 64,  type: 'S',  code: 'Η Ξ Η' },
+                { month: 70,  type: 'SL', code: 'Σ Η Γ' },
+                { month: 76,  type: 'L',  code: 'Σ Φ Α' },
+                { month: 82,  type: 'S',  code: 'Η Χ Θ' },
+                { month: 88,  type: 'L',  code: 'Σ Ψ Ε' },
+                { month: 94,  type: 'S',  code: 'Η Β Κ' },
+                { month: 100, type: 'L',  code: 'Σ Δ Ζ' },
+                { month: 106, type: 'S',  code: 'Η Γ Β' },
+                { month: 111, type: 'SL', code: 'Σ Η Μ' },
+                { month: 117, type: 'L',  code: 'Σ Θ Ι' },
+                { month: 123, type: 'S',  code: 'Η Κ Δ' },
+                { month: 129, type: 'L',  code: 'Σ Ν Η' },
+                { month: 135, type: 'S',  code: 'Η Ο Γ' },
+                { month: 141, type: 'L',  code: 'Σ Π Α' },
+                { month: 147, type: 'S',  code: 'Η Ρ Θ' },
+                { month: 153, type: 'SL', code: 'Σ Η Ε' },
+                { month: 159, type: 'L',  code: 'Σ Τ Κ' },
+                { month: 165, type: 'S',  code: 'Η Υ Ζ' },
+                { month: 170, type: 'L',  code: 'Σ Φ Β' },
+                { month: 176, type: 'S',  code: 'Η Χ Ι' },
+                { month: 182, type: 'L',  code: 'Σ Ψ Δ' },
+                { month: 188, type: 'S',  code: 'Η Ω Η' },
+                { month: 194, type: 'SL', code: 'Σ Η Γ' },
+                { month: 200, type: 'L',  code: 'Σ Α Α' },
+                { month: 206, type: 'S',  code: 'Η Β Θ' },
+                { month: 212, type: 'L',  code: 'Σ Γ Ε' },
+                { month: 218, type: 'S',  code: 'Η Δ Κ' }
+            ]
+        };
+
+        /**
+         * ТОЧНЫЙ КАЛЕНДАРНЫЙ КОНВЕРТЕР (ЮЛИАНСКИЙ ДЕНЬ JDN <-> ГРИГОРИАНСКИЙ / ЮЛИАНСКИЙ КАЛЕНДАРЬ)
+         * Базовая эпоха (simDays = 0): 12 мая 178 г. до н.э. (астрономический год -177)
+         */
+        function calendarToJDN(yearAstro, month, day) {
+            // Пролептический григорианский алгоритм для непрерывного счёта суток
+            const a = Math.floor((14 - month) / 12);
+            const y = yearAstro + 4800 - a;
+            const m = month + 12 * a - 3;
+            return day
+                + Math.floor((153 * m + 2) / 5)
+                + 365 * y
+                + Math.floor(y / 4)
+                - Math.floor(y / 100)
+                + Math.floor(y / 400)
+                - 32045;
+        }
+
+        function jdnToCalendar(jdnFloat) {
+            const jdn = Math.floor(jdnFloat);
+            const f = jdn + 1401 + Math.floor((Math.floor((4 * jdn + 274277) / 146097) * 3) / 4) - 38;
+            const e = 4 * f + 3;
+            const g = Math.floor((e % 1461) / 4);
+            const h = 5 * g + 2;
+            const day = Math.floor((h % 153) / 5) + 1;
+            const month = ((Math.floor(h / 153) + 2) % 12) + 1;
+            const yearAstro = Math.floor(e / 1461) - 4716 + Math.floor((12 + 2 - month) / 12);
+            return { yearAstro, month, day };
+        }
+
+        // JDN опорной эпохи: 12 мая 178 г. до н. э. (yearAstro = -177)
+        const EPOCH_JDN = calendarToJDN(-177, 5, 12);
+
+        // Состояние симуляции
+        const state = {
+            simDays: 0,              // Количество дней от начальной эпохи (12 мая 178 г. до н. э.)
+            isPlaying: false,
+            speedDaysPerSec: 15,
+            viewMode: 'front',       // 'front' | 'back' | 'xray'
+            lastFrameTime: performance.now(),
+            targetSimDays: null,     // Для плавного перехода к затмению или выбранной дате
+            isRewindingDate: false   // Флаг длительной перемотки к выбранной дате
+        };
+
+        // Состояние симуляции
+        const state = {
+            simDays: 0,              // Количество дней от начальной эпохи (12 мая 178 г. до н. э.)
+            isPlaying: false,
+            speedDaysPerSec: 15,
+            viewMode: 'front',       // 'front' | 'back' | 'xray'
+            lastFrameTime: performance.now(),
+            targetSimDays: null      // Для плавного перехода к затмению
+        };
+
+        // Элементы DOM
+        const canvas = document.getElementById('mechCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('canvas-wrapper');
+
+        // Настройка адаптивного размера Canvas
+        function resizeCanvas() {
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        /**
+         * РАСЧЁТ АСТРОНОМИЧЕСКИХ УГЛОВ И ПАРАМЕТРОВ ПО ТЕКУЩЕМУ ВРЕМЕНИ (simDays)
+         */
+        function computeMechanics(days) {
+            // 1. Угол главного приводного колеса b1 (1 оборот = 1 тропический год)
+            // Начальное смещение: 12 мая (~42 градуса в знаке Тельца)
+            const initialSunDeg = 42;
+            const sunAngleRad = ((days / CONSTANTS.TROPICAL_YEAR) * 360 + initialSunDeg) * Math.PI / 180;
+
+            // 2. Среднее движение Луны и узел Pin-and-Slot (второй закон Кеплера)
+            const meanMoonDeg = ((days / CONSTANTS.SIDEREAL_MONTH) * 360 + initialSunDeg + 95);
+            const anomalyRad = ((days / CONSTANTS.ANOMALISTIC_MONTH) * 360) * Math.PI / 180;
+            // Эксцентриситет штифта в прорези (~1.1 мм на радиусе 9.6 мм -> амплитуда ~6.3 градуса)
+            const equationOfCenterDeg = 6.28 * Math.sin(anomalyRad);
+            const trueMoonDeg = meanMoonDeg + equationOfCenterDeg;
+            const moonAngleRad = (trueMoonDeg * Math.PI) / 180;
+
+            // 3. Фаза Луны (угол между Солнцем и Луной)
+            let elongation = ((trueMoonDeg - ((days / CONSTANTS.TROPICAL_YEAR) * 360 + initialSunDeg)) % 360 + 360) % 360;
+            const illumination = (1 - Math.cos(elongation * Math.PI / 180)) / 2; // 0..1
+
+            // 4. Планеты (эпициклическая модель)
+            const planetsData = CONSTANTS.PLANETS.map((p, idx) => {
+                // Угол деферента и эпицикла
+                const baseAngle = sunAngleRad;
+                const synodicAngle = ((days / p.synodic) * 2 * Math.PI) + idx * 1.1;
+                let eclipticRad;
+
+                if (p.superior) {
+                    // Внешние планеты (Марс, Юпитер, Сатурн): центр вращается со скоростью планеты, эпицикл со скоростью Солнца
+                    const siderealRad = ((days / p.sidereal) * 2 * Math.PI) + idx * 0.9;
+                    const x = Math.cos(siderealRad) + p.epicycleR * Math.cos(baseAngle);
+                    const y = Math.sin(siderealRad) + p.epicycleR * Math.sin(baseAngle);
+                    eclipticRad = Math.atan2(y, x);
+                } else {
+                    // Внутренние планеты (Меркурий, Венера): центр привязан к Солнцу, эпицикл задаёт элонгацию
+                    const x = Math.cos(baseAngle) + p.epicycleR * Math.cos(baseAngle + synodicAngle);
+                    const y = Math.sin(baseAngle) + p.epicycleR * Math.sin(baseAngle + synodicAngle);
+                    eclipticRad = Math.atan2(y, x);
+                }
+
+                const normDeg = (((eclipticRad * 180 / Math.PI) % 360) + 360) % 360;
+                const zodiacIdx = Math.floor(normDeg / 30);
+                return {
+                    ...p,
+                    angleRad: eclipticRad,
+                    deg: normDeg,
+                    zodiac: CONSTANTS.ZODIAC[zodiacIdx]
+                };
+            });
+
+            // 5. Задняя панель: Метонов цикл (235 лунных месяцев, спираль 5 витков)
+            const metonicProgress = (((days / CONSTANTS.METONIC_DAYS) % 1) + 1) % 1; // 0..1
+            const metonicYear = Math.floor(metonicProgress * 19) + 1;
+
+            // Олимпийский цикл (4 года)
+            const olympiadProgress = (((days / CONSTANTS.OLYMPIAD_DAYS) % 1) + 1) % 1;
+            const olympiadYear = Math.floor(olympiadProgress * 4) + 1;
+
+            // 6. Сарос (223 лунных месяца, спираль 4 витка) и Экселигмос (3 Сароса)
+            const sarosProgress = (((days / CONSTANTS.SAROS_DAYS) % 1) + 1) % 1;
+            const sarosMonth = sarosProgress * 223;
+            const exeligmosProgress = (((days / CONSTANTS.EXELIGMOS_DAYS) % 1) + 1) % 1;
+
+            // Проверка попадания в глиф затмения на шкале Сароса
+            let activeEclipse = null;
+            for (const gl of CONSTANTS.SAROS_ECLIPSES) {
+                const diff = Math.abs(sarosMonth - gl.month);
+                if (diff < 0.48 || Math.abs(diff - 223) < 0.48) {
+                    activeEclipse = gl;
+                    break;
+                }
+            }
+
+            return {
+                sunAngleRad,
+                moonAngleRad,
+                anomalyRad,
+                equationOfCenterDeg,
+                elongation,
+                illumination,
+                planetsData,
+                metonicProgress,
+                metonicYear,
+                olympiadProgress,
+                olympiadYear,
+                sarosProgress,
+                sarosMonth,
+                exeligmosProgress,
+                activeEclipse
+            };
+        }
+
+        /**
+         * ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ОТРИСОВКИ ШЕСТЕРЁН И ГРАВИРОВОК
+         */
+        function drawGear(ctx, x, y, outerR, innerR, teeth, angle, fillStyle, strokeStyle, spokes = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+
+            const step = (Math.PI * 2) / teeth;
+            const toothDepth = outerR - innerR;
+
+            ctx.beginPath();
+            for (let i = 0; i < teeth; i++) {
+                const a0 = i * step;
+                const a1 = a0 + step * 0.25;
+                const a2 = a0 + step * 0.5;
+                const a3 = a0 + step * 0.75;
+
+                // Треугольные зубцы (характерная особенность Антикитерского механизма!)
+                ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+                ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+                ctx.lineTo(Math.cos(a2) * innerR, Math.sin(a2) * innerR);
+                ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+            }
+            ctx.closePath();
+
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = strokeStyle;
+            ctx.stroke();
+
+            // Вырезы со спицами (как у главного колеса b1)
+            if (spokes > 0) {
+                const rimR = innerR * 0.82;
+                const hubR = innerR * 0.24;
+                ctx.globalCompositeOperation = 'destination-out';
+                const spokeAngle = (Math.PI * 2) / spokes;
+                for (let s = 0; s < spokes; s++) {
+                    const sa1 = s * spokeAngle + 0.14;
+                    const sa2 = (s + 1) * spokeAngle - 0.14;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, rimR, sa1, sa2);
+                    ctx.arc(0, 0, hubR, sa2, sa1, true);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.globalCompositeOperation = 'source-over';
+
+                // Контур спиц
+                ctx.beginPath();
+                ctx.arc(0, 0, rimR, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(0, 0, hubR, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Центральная ось
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(3, innerR * 0.1), 0, Math.PI * 2);
+            ctx.fillStyle = '#18140f';
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawHand(ctx, cx, cy, length, angle, color, width = 3, label = '') {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle);
+
+            ctx.beginPath();
+            ctx.moveTo(-length * 0.15, 0);
+            ctx.lineTo(length, 0);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Наконечник стрелки
+            ctx.beginPath();
+            ctx.moveTo(length + 4, 0);
+            ctx.lineTo(length - 7, -width * 1.4);
+            ctx.lineTo(length - 7, width * 1.4);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            if (label) {
+                ctx.fillStyle = color;
+                ctx.font = 'bold 10px Inter';
+                ctx.fillText(label, length * 0.55, -5);
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * РЕЖИМ 1: ПЕРЕДНЯЯ ПАНЕЛЬ (ЗОДИАК, ЕГИПЕТСКИЙ КАЛЕНДАРЬ, ПЛАНЕТЫ, ФАЗА ЛУНЫ)
+         */
+        function renderFrontPanel(w, h, m) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const R = Math.min(w, h) * 0.45;
+
+            // Бронзовая основа корпуса
+            const plateGrad = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.15);
+            plateGrad.addColorStop(0, '#362d20');
+            plateGrad.addColorStop(0.7, '#241e15');
+            plateGrad.addColorStop(1, '#17130d');
+            ctx.fillStyle = plateGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Угловые заклёпки корпуса
+            const pad = R * 0.12;
+            [[pad, pad], [w - pad, pad], [pad, h - pad], [w - pad, h - pad]].forEach(([rx, ry]) => {
+                ctx.beginPath();
+                ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#5c492e';
+                ctx.fill();
+                ctx.strokeStyle = '#9c7e4c';
+                ctx.stroke();
+            });
+
+            // 1. Внешнее кольцо: Египетский 365-дневный календарь (медленно сдвигается на 1/4 дня в год)
+            const egyptShift = -(state.simDays / CONSTANTS.TROPICAL_YEAR) * 0.25 * (Math.PI * 2 / 365);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(egyptShift);
+
+            ctx.beginPath();
+            ctx.arc(0, 0, R, 0, Math.PI * 2);
+            ctx.arc(0, 0, R * 0.85, 0, Math.PI * 2, true);
+            ctx.fillStyle = '#2d2519';
+            ctx.fill();
+            ctx.strokeStyle = '#8c7042';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Деления дней и египетские месяцы
+            for (let i = 0; i < 12; i++) {
+                const a = (i * 30) * Math.PI / 180;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * R * 0.85, Math.sin(a) * R * 0.85);
+                ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+                ctx.strokeStyle = '#6e5734';
+                ctx.stroke();
+
+                const textA = a + (15 * Math.PI / 180);
+                ctx.save();
+                ctx.rotate(textA);
+                ctx.fillStyle = '#bba682';
+                ctx.font = `600 ${Math.max(8, R * 0.042)}px Cinzel`;
+                ctx.textAlign = 'center';
+                ctx.fillText(CONSTANTS.EGYPTIAN_MONTHS[i], 0, -R * 0.905);
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // 2. Внутреннее кольцо: Зодиак (12 знаков по 30 градусов)
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.84, 0, Math.PI * 2);
+            ctx.arc(cx, cy, R * 0.67, 0, Math.PI * 2, true);
+            ctx.fillStyle = '#3a2f1f';
+            ctx.fill();
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            for (let i = 0; i < 12; i++) {
+                const a = (i * 30) * Math.PI / 180;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * R * 0.67, cy + Math.sin(a) * R * 0.67);
+                ctx.lineTo(cx + Math.cos(a) * R * 0.84, cy + Math.sin(a) * R * 0.84);
+                ctx.strokeStyle = '#8c7042';
+                ctx.stroke();
+
+                // Мелкие деления градусов (по 5°)
+                for (let d = 5; d < 30; d += 5) {
+                    const da = a + d * Math.PI / 180;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(da) * R * 0.81, cy + Math.sin(da) * R * 0.81);
+                    ctx.lineTo(cx + Math.cos(da) * R * 0.84, cy + Math.sin(da) * R * 0.84);
+                    ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+                    ctx.stroke();
+                }
+
+                const midA = a + (15 * Math.PI / 180);
+                const labelR = R * 0.755;
+                const lx = cx + Math.cos(midA) * labelR;
+                const ly = cy + Math.sin(midA) * labelR;
+
+                ctx.fillStyle = '#f2dfb6';
+                ctx.font = `bold ${Math.max(11, R * 0.065)}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(CONSTANTS.ZODIAC[i].sym, lx, ly);
+            }
+
+            // Внутренний диск с патиной
+            const innerGrad = ctx.createRadialGradient(cx, cy, 5, cx, cy, R * 0.66);
+            innerGrad.addColorStop(0, '#2c3d37');
+            innerGrad.addColorStop(0.65, '#1f2925');
+            innerGrad.addColorStop(1, '#181c1a');
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.66, 0, Math.PI * 2);
+            ctx.fillStyle = innerGrad;
+            ctx.fill();
+            ctx.strokeStyle = '#4a7c6f';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Кольца орбит планет на циферблате
+            m.planetsData.forEach((p, i) => {
+                const orbitR = R * (0.22 + i * 0.085);
+                ctx.beginPath();
+                ctx.arc(cx, cy, orbitR, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.14)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Стрелка планеты + бусина на орбите
+                drawHand(ctx, cx, cy, orbitR, p.angleRad, p.color, 1.5);
+                const px = cx + Math.cos(p.angleRad) * orbitR;
+                const py = cy + Math.sin(p.angleRad) * orbitR;
+                ctx.beginPath();
+                ctx.arc(px, py, Math.max(3.5, R * 0.022), 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.strokeStyle = '#14110d';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+
+            // Стрелка Солнца (золотая с диском)
+            drawHand(ctx, cx, cy, R * 0.82, m.sunAngleRad, '#ffd24c', 3.2);
+            const sx = cx + Math.cos(m.sunAngleRad) * R * 0.64;
+            const sy = cy + Math.sin(m.sunAngleRad) * R * 0.64;
+            ctx.beginPath();
+            ctx.arc(sx, sy, R * 0.048, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffd24c';
+            ctx.fill();
+            ctx.strokeStyle = '#7a5400';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Стрелка Луны + ДВУХЦВЕТНЫЙ СФЕРИЧЕСКИЙ ИНДИКАТОР ФАЗЫ ЛУНЫ
+            drawHand(ctx, cx, cy, R * 0.79, m.moonAngleRad, '#d8e6f2', 2.6);
+            const mx = cx + Math.cos(m.moonAngleRad) * R * 0.54;
+            const my = cy + Math.sin(m.moonAngleRad) * R * 0.54;
+            const moonR = R * 0.052;
+
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(m.moonAngleRad);
+            // Тёмная половина шарика
+            ctx.beginPath();
+            ctx.arc(0, 0, moonR, 0, Math.PI * 2);
+            ctx.fillStyle = '#1b1d21';
+            ctx.fill();
+            // Освещённая серебряная часть (имитация поворота сферы)
+            const phaseFactor = Math.cos(m.elongation * Math.PI / 180); // 1 (новолуние) .. -1 (полнолуние)
+            ctx.beginPath();
+            ctx.arc(0, 0, moonR, -Math.PI / 2, Math.PI / 2, false);
+            ctx.ellipse(0, 0, moonR * Math.abs(phaseFactor), moonR, 0, Math.PI / 2, -Math.PI / 2, phaseFactor > 0);
+            ctx.fillStyle = '#f0f4f8';
+            ctx.fill();
+            ctx.strokeStyle = '#9fb3c8';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+
+            // Центральная бронзовая втулка (коаксиальные оси)
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.075, 0, Math.PI * 2);
+            ctx.fillStyle = '#d4af37';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.032, 0, Math.PI * 2);
+            ctx.fillStyle = '#1a150e';
+            ctx.fill();
+        }
+
+        /**
+         * ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ: СПИРАЛЬНАЯ ШКАЛА АРХИМЕДА (ДЛЯ ЗАДНЕЙ ПАНЕЛИ)
+         */
+        function drawSpiralDial(ctx, cx, cy, maxR, turns, totalSteps, progress, colorAccent, title, subDialData) {
+            const minR = maxR * 0.34;
+
+            // Фон циферблата
+            ctx.beginPath();
+            ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+            ctx.fillStyle = '#1c1812';
+            ctx.fill();
+            ctx.strokeStyle = '#7a613a';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Спиральный паз
+            const totalAngle = turns * Math.PI * 2;
+            const segments = 240;
+            ctx.beginPath();
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const a = -Math.PI / 2 + t * totalAngle;
+                const r = minR + t * (maxR * 0.92 - minR);
+                const px = cx + Math.cos(a) * r;
+                const py = cy + Math.sin(a) * r;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.strokeStyle = colorAccent;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            // Радиальные деления месяцев
+            const divisions = Math.round(totalSteps / turns);
+            for (let d = 0; d < divisions; d++) {
+                const a = -Math.PI / 2 + (d / divisions) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * minR, cy + Math.sin(a) * minR);
+                ctx.lineTo(cx + Math.cos(a) * maxR * 0.94, cy + Math.sin(a) * maxR * 0.94);
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.14)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            // Если это шкала Сароса — отрисовываем глифы затмений вдоль витков!
+            if (subDialData && subDialData.eclipses) {
+                subDialData.eclipses.forEach(gl => {
+                    const t = gl.month / 223;
+                    const a = -Math.PI / 2 + t * totalAngle;
+                    const r = minR + t * (maxR * 0.92 - minR);
+                    const gx = cx + Math.cos(a) * r;
+                    const gy = cy + Math.sin(a) * r;
+
+                    ctx.beginPath();
+                    ctx.arc(gx, gy, 3.2, 0, Math.PI * 2);
+                    ctx.fillStyle = gl.type === 'S' ? '#ffd24c' : (gl.type === 'L' ? '#e05a47' : '#ff8c42');
+                    ctx.fill();
+                });
+            }
+
+            // Вращающаяся стрелка со скользящим бегунком в спиральном пазу
+            const pointerAngle = -Math.PI / 2 + progress * totalAngle;
+            const pinR = minR + progress * (maxR * 0.92 - minR);
+
+            drawHand(ctx, cx, cy, maxR * 0.96, pointerAngle, '#f2dfb6', 2.4);
+
+            // Скользящий штифт в прорези спирали
+            const pinX = cx + Math.cos(pointerAngle) * pinR;
+            const pinY = cy + Math.sin(pointerAngle) * pinR;
+            ctx.beginPath();
+            ctx.arc(pinX, pinY, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#ff6b4a';
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Заголовок циферблата
+            ctx.fillStyle = '#d4af37';
+            ctx.font = 'bold 11px Cinzel';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, cx, cy - maxR - 8);
+        }
+
+        /**
+         * РЕЖИМ 2: ЗАДНЯЯ ПАНЕЛЬ (МЕТОНОВ ЦИКЛ, ОЛИМПИАДА, САРОС, ЭКСЕЛИГМОС)
+         */
+        function renderBackPanel(w, h, m) {
+            ctx.fillStyle = '#18140f';
+            ctx.fillRect(0, 0, w, h);
+
+            // Декоративная гравировка инструкции на бронзовой дверце
+            ctx.strokeStyle = '#4d3f2b';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(14, 14, w - 28, h - 28);
+
+            const cx = w / 2;
+            const topY = h * 0.28;
+            const botY = h * 0.73;
+            const mainR = Math.min(w * 0.34, h * 0.20);
+
+            // Верхняя спираль: 19-летний Метонов цикл (5 витков)
+            drawSpiralDial(
+                ctx, cx, topY, mainR, 5, 235, m.metonicProgress,
+                '#4a7c6f', 'МЕТОНОВ ЦИКЛ (19 ЛЕТ / 235 МЕС.)', null
+            );
+
+            // Нижняя спираль: 18-летний Сарос предсказания затмений (4 витка)
+            drawSpiralDial(
+                ctx, cx, botY, mainR, 4, 223, m.sarosProgress,
+                '#b8643b', 'ЦИКЛ САРОСА (18 ЛЕТ / 223 МЕС.)',
+                { eclipses: CONSTANTS.SAROS_ECLIPSES }
+            );
+
+            // Малый вспомогательный циферблат 1: Олимпийские игры (справа от Метонова)
+            const subR = mainR * 0.44;
+            const olyX = Math.min(w - subR - 22, cx + mainR + subR * 0.85);
+            const olyY = topY + mainR * 0.45;
+
+            ctx.beginPath();
+            ctx.arc(olyX, olyY, subR, 0, Math.PI * 2);
+            ctx.fillStyle = '#231d15';
+            ctx.fill();
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            const games = ['ОЛИМП', 'НЕМЕЯ', 'ИСТМ', 'ПИФИЯ'];
+            for (let i = 0; i < 4; i++) {
+                const a = -Math.PI / 2 + i * (Math.PI / 2);
+                ctx.beginPath();
+                ctx.moveTo(olyX, olyY);
+                ctx.lineTo(olyX + Math.cos(a) * subR, olyY + Math.sin(a) * subR);
+                ctx.strokeStyle = 'rgba(212,175,55,0.3)';
+                ctx.stroke();
+
+                const ta = a + Math.PI / 4;
+                ctx.fillStyle = '#cbb894';
+                ctx.font = 'bold 8px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(games[i], olyX + Math.cos(ta) * subR * 0.6, olyY + Math.sin(ta) * subR * 0.6);
+            }
+            drawHand(ctx, olyX, olyY, subR * 0.85, -Math.PI / 2 + m.olympiadProgress * Math.PI * 2, '#7ad1bc', 2);
+
+            // Малый вспомогательный циферблат 2: Экселигмос (54 года = 3 Сароса, справа от Сароса)
+            const exeX = olyX;
+            const exeY = botY + mainR * 0.45;
+            ctx.beginPath();
+            ctx.arc(exeX, exeY, subR, 0, Math.PI * 2);
+            ctx.fillStyle = '#231d15';
+            ctx.fill();
+            ctx.strokeStyle = '#c96a42';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ['0 ч', '+8 ч', '+16 ч'].forEach((lbl, i) => {
+                const a = -Math.PI / 2 + i * (Math.PI * 2 / 3);
+                ctx.beginPath();
+                ctx.moveTo(exeX, exeY);
+                ctx.lineTo(exeX + Math.cos(a) * subR, exeY + Math.sin(a) * subR);
+                ctx.strokeStyle = 'rgba(201,106,66,0.35)';
+                ctx.stroke();
+
+                const ta = a + Math.PI / 3;
+                ctx.fillStyle = '#e0a98f';
+                ctx.font = 'bold 8px Mono';
+                ctx.textAlign = 'center';
+                ctx.fillText(lbl, exeX + Math.cos(ta) * subR * 0.58, exeY + Math.sin(ta) * subR * 0.58);
+            });
+            drawHand(ctx, exeX, exeY, subR * 0.85, -Math.PI / 2 + m.exeligmosProgress * Math.PI * 2, '#ff8c5a', 2);
+
+            // Легенда глифов затмений слева внизу
+            ctx.fillStyle = '#9c8c74';
+            ctx.font = '10px Inter';
+            ctx.textAlign = 'left';
+            ctx.fillText('● Σ — Лунное затмение', 24, h - 42);
+            ctx.fillStyle = '#ffd24c';
+            ctx.fillText('● Η — Солнечное затмение', 24, h - 26);
+        }
+
+        /**
+         * РЕЖИМ 3: КИНЕМАТИЧЕСКИЙ РЕНТГЕН-МЕХАНИЗМ (ШЕСТЕРНИ, ЭПИЦИКЛЫ, PIN-AND-SLOT)
+         */
+        function renderXrayMechanism(w, h, m) {
+            ctx.fillStyle = '#0f1214';
+            ctx.fillRect(0, 0, w, h);
+
+            // Чертежная сетка
+            ctx.strokeStyle = 'rgba(74, 124, 111, 0.14)';
+            ctx.lineWidth = 1;
+            const step = 24;
+            for (let x = 0; x < w; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            const cx = w * 0.48;
+            const cy = h * 0.48;
+            const scale = Math.min(w, h) / 520;
+
+            // 1. Входная коронная шестерня a1 (от боковой рукоятки)
+            const a1X = cx + 165 * scale;
+            const a1Y = cy;
+            const b1Angle = m.sunAngleRad;
+            const a1Angle = -b1Angle * (224 / 48);
+
+            drawGear(ctx, a1X, a1Y, 34 * scale, 27 * scale, 24, a1Angle, 'rgba(180, 140, 60, 0.35)', '#d4af37', 0);
+
+            // Ось рукоятки вправо
+            ctx.beginPath();
+            ctx.moveTo(a1X, a1Y);
+            ctx.lineTo(w - 15, a1Y);
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 4 * scale;
+            ctx.stroke();
+
+            // 2. Понижающий редуктор к Метонову и Саросову валам (слева вверху и внизу)
+            const metonicGearX = cx - 135 * scale;
+            const metonicGearY = cy - 115 * scale;
+            drawGear(ctx, metonicGearX, metonicGearY, 64 * scale, 56 * scale, 48, -b1Angle * (19 / 235) * 5, 'rgba(139, 155, 180, 0.25)', '#8b9bb4', 4);
+
+            const sarosGearX = cx - 135 * scale;
+            const sarosGearY = cy + 125 * scale;
+            drawGear(ctx, sarosGearX, sarosGearY, 72 * scale, 64 * scale, 54, -b1Angle * (19 / 223) * 4, 'rgba(139, 155, 180, 0.25)', '#8b9bb4', 4);
+
+            // Промежуточные шестерни передачи (c1, d1, e2, e5)
+            drawGear(ctx, cx - 72 * scale, cy - 62 * scale, 32 * scale, 26 * scale, 24, b1Angle * 2.1, 'rgba(139, 155, 180, 0.2)', '#6d7f99', 0);
+            drawGear(ctx, cx - 72 * scale, cy + 66 * scale, 35 * scale, 29 * scale, 26, b1Angle * 1.9, 'rgba(139, 155, 180, 0.2)', '#6d7f99', 0);
+
+            // 3. ГЛАВНОЕ ПРИВОДНОЕ КОЛЕСО b1 (224 зубца, 4 спицы)
+            const b1R = 138 * scale;
+            drawGear(ctx, cx, cy, b1R, b1R * 0.91, 72, b1Angle, 'rgba(229, 184, 66, 0.28)', '#e5b842', 4);
+
+            // 4. Эпициклические планетарные шестерни, закреплённые на спицах главного колеса b1!
+            m.planetsData.forEach((p, idx) => {
+                const orbitDist = (52 + idx * 14) * scale;
+                const carrierAngle = b1Angle + idx * (Math.PI * 2 / 5);
+                const gx = cx + Math.cos(carrierAngle) * orbitDist;
+                const gy = cy + Math.sin(carrierAngle) * orbitDist;
+                const epAngle = (state.simDays / p.synodic) * Math.PI * 2;
+
+                drawGear(ctx, gx, gy, 18 * scale, 14 * scale, 16, epAngle, 'rgba(82, 168, 150, 0.35)', '#52a896', 0);
+            });
+
+            // 5. ЗНАМЕНИТЫЙ УЗЕЛ PIN-AND-SLOT (Эксцентриковый штифт в прорези для лунной аномалии)
+            // Две шестерни k1 и k2 на слегка смещённых осях (эксцентриситет e)
+            const eccOffset = 10 * scale;
+            const k1X = cx + 52 * scale;
+            const k1Y = cy + 68 * scale;
+            const k2X = k1X + eccOffset;
+            const k2Y = k1Y - eccOffset * 0.6;
+
+            // Нижняя шестерня k1 с штифтом
+            drawGear(ctx, k1X, k1Y, 44 * scale, 38 * scale, 32, m.anomalyRad, 'rgba(224, 108, 83, 0.25)', '#e06c53', 0);
+            // Верхняя шестерня k2 с радиальной прорезью
+            drawGear(ctx, k2X, k2Y, 42 * scale, 36 * scale, 30, m.anomalyRad + (m.equationOfCenterDeg * Math.PI / 180), 'rgba(255, 160, 122, 0.2)', '#ff9e7d', 0);
+
+            // Отрисовка прорези в k2 и штифта от k1
+            const pinR = 26 * scale;
+            const pinX = k1X + Math.cos(m.anomalyRad) * pinR;
+            const pinY = k1Y + Math.sin(m.anomalyRad) * pinR;
+
+            ctx.save();
+            ctx.translate(k2X, k2Y);
+            ctx.rotate(m.anomalyRad + (m.equationOfCenterDeg * Math.PI / 180));
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 6 * scale;
+            ctx.beginPath();
+            ctx.moveTo(10 * scale, 0);
+            ctx.lineTo(34 * scale, 0);
+            ctx.stroke();
+            ctx.restore();
+
+            // Сам штифт (светящаяся точка)
+            ctx.beginPath();
+            ctx.arc(pinX, pinY, 4 * scale, 0, Math.PI * 2);
+            ctx.fillStyle = '#ff4d29';
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Инженерные выноски
+            ctx.fillStyle = '#e5b842';
+            ctx.font = 'bold 11px JetBrains Mono';
+            ctx.textAlign = 'left';
+            ctx.fillText('b1 (Главное колесо)', cx - b1R, cy - b1R - 8);
+            ctx.fillStyle = '#e06c53';
+            ctx.fillText('k1/k2 Pin & Slot (Аномалия Луны)', k1X - 45 * scale, k1Y + 58 * scale);
+            ctx.fillStyle = '#8b9bb4';
+            ctx.fillText('Вал Метона (19л)', metonicGearX - 50 * scale, metonicGearY - 70 * scale);
+            ctx.fillText('Вал Сароса (223м)', sarosGearX - 55 * scale, sarosGearY + 84 * scale);
+        }
+
+        /**
+         * ОБНОВЛЕНИЕ ТЕКСТОВОЙ ТЕЛЕМЕТРИИ И ИНТЕРФЕЙСА
+         */
+        function updateTelemetry(m) {
+            // Точный перевод simDays -> Юлианский день -> Календарная дата
+            const currentJDN = EPOCH_JDN + state.simDays;
+            const cal = jdnToCalendar(currentJDN);
+            const monthNamesRu = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+            const yearLabel = cal.yearAstro <= 0
+                ? `${Math.abs(cal.yearAstro - 1)} до н.э.`
+                : `${cal.yearAstro} н.э.`;
+
+            document.getElementById('tele-gregorian').textContent = `${cal.day} ${monthNamesRu[cal.month - 1]} ${yearLabel}`;
+
+            // Античный (Коринфский) календарь
+            const lunarMonthsTotal = Math.floor(state.simDays / CONSTANTS.SYNODIC_MONTH);
+            const corinthMonth = CONSTANTS.CORINTHIAN_MONTHS[((lunarMonthsTotal + 10) % 12 + 12) % 12];
+            const lunarDay = Math.floor((((state.simDays % CONSTANTS.SYNODIC_MONTH) + CONSTANTS.SYNODIC_MONTH) % CONSTANTS.SYNODIC_MONTH)) + 1;
+            document.getElementById('tele-ancient').textContent = `${corinthMonth}, День ${lunarDay}`;
+
+            // Фаза Луны
+            const illumPct = Math.round(m.illumination * 100);
+            document.getElementById('tele-moon-phase').textContent = `${illumPct}%`;
+            let phaseText = 'Новолуние';
+            if (m.elongation > 15 && m.elongation < 165) phaseText = 'Растущая';
+            else if (m.elongation >= 165 && m.elongation <= 195) phaseText = 'Полнолуние';
+            else if (m.elongation > 195 && m.elongation < 345) phaseText = 'Убывающая';
+            document.getElementById('tele-moon-name').textContent = phaseText;
+
+            // Аномалия Луны (Pin-and-Slot)
+            const eq = m.equationOfCenterDeg;
+            const sign = eq >= 0 ? '+' : '';
+            const speedHint = Math.cos(m.anomalyRad) > 0 ? 'перигей/быстро' : 'апогей/медленно';
+            document.getElementById('tele-anomaly').textContent = `${sign}${eq.toFixed(1)}° (${speedHint})`;
+
+            // Метонов цикл и Олимпиада
+            document.getElementById('tele-metonic').textContent = `Метонов цикл: год ${m.metonicYear}/19`;
+            const olyBadge = document.getElementById('olympiad-badge');
+            if (m.olympiadYear === 1 && m.olympiadProgress < 0.15) {
+                olyBadge.textContent = '🏛 ИДУТ ОЛИМПИЙСКИЕ ИГРЫ!';
+                olyBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-[#4f3d1c] text-[#ffd24c] border border-[#d4af37] font-semibold';
+            } else {
+                olyBadge.textContent = `Олимпиада: Год ${m.olympiadYear} из 4`;
+                olyBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-[#2b3b36] text-[#7ad1bc] border border-[#4a7c6f]';
+            }
+
+            // Положения Солнца, Луны и 5 планет
+            const sunDeg = (((m.sunAngleRad * 180 / Math.PI) % 360) + 360) % 360;
+            const moonDeg = (((m.moonAngleRad * 180 / Math.PI) % 360) + 360) % 360;
+            const bodies = [
+                { short: 'Солнце', zodiac: CONSTANTS.ZODIAC[Math.floor(sunDeg / 30)], color: '#ffd24c' },
+                { short: 'Луна', zodiac: CONSTANTS.ZODIAC[Math.floor(moonDeg / 30)], color: '#e6eef5' },
+                ...m.planetsData
+            ];
+
+            const pGrid = document.getElementById('planets-grid');
+            pGrid.innerHTML = bodies.map(b => `
+                <div class="flex items-center justify-between bg-[#1d1812] px-2 py-1 rounded border border-[#2e2519]">
+                    <span style="color:${b.color}">${b.short}</span>
+                    <span class="text-[#d6c7ad]">${b.zodiac.sym}</span>
+                </div>
+            `).join('');
+
+            // Обороты главного колеса b1
+            const turns = (state.simDays / CONSTANTS.TROPICAL_YEAR).toFixed(2);
+            document.getElementById('crank-turns').textContent = `Оборотов b1: ${turns}`;
+
+            // Синхронизация угла виртуальной рукоятки
+            const crankAngleDeg = ((state.simDays / CONSTANTS.TROPICAL_YEAR) * 360 * 5) % 360;
+            document.getElementById('crank-arm').setAttribute('transform', `rotate(${crankAngleDeg} 50 50)`);
+
+            // Индикатор затмений Сароса
+            const banner = document.getElementById('eclipse-banner');
+            const statusEl = document.getElementById('eclipse-status');
+            const codeEl = document.getElementById('eclipse-glyph-code');
+            const iconEl = document.getElementById('eclipse-icon');
+
+            if (m.activeEclipse) {
+                banner.classList.add('eclipse-alert');
+                const tMap = {
+                    'S': 'СОЛНЕЧНОЕ ЗАТМЕНИЕ (Η)',
+                    'L': 'ЛУННОЕ ЗАТМЕНИЕ (Σ)',
+                    'SL': 'ДВОЙНОЕ ЗАТМЕНИЕ (Σ Η)'
+                };
+                statusEl.textContent = tMap[m.activeEclipse.type];
+                statusEl.className = 'text-sm font-bold text-[#ff8f7a]';
+                codeEl.textContent = `Глиф: ${m.activeEclipse.code}`;
+                codeEl.className = 'font-mono-tech text-xs px-2 py-1 rounded bg-[#3b1814] border border-[#ef4444] text-[#ffd2c9]';
+                iconEl.textContent = m.activeEclipse.type === 'S' ? '🌑' : '🩸';
+            } else {
+                banner.classList.remove('eclipse-alert');
+                statusEl.textContent = 'Нет активного затмения';
+                statusEl.className = 'text-sm font-semibold text-[#e6dcc8]';
+                codeEl.textContent = `Мес. ${Math.floor(m.sarosMonth)}/223`;
+                codeEl.className = 'font-mono-tech text-xs px-2 py-1 rounded bg-[#14110d] border border-[#3d3121] text-[#8a7a63]';
+                iconEl.textContent = '🔭';
+            }
+        }
+
+        /**
+         * ГЛАВНЫЙ ЦИКЛ ОТРИСОВКИ
+         */
+        function animate(now) {
+            const dt = Math.min((now - state.lastFrameTime) / 1000, 0.1);
+            state.lastFrameTime = now;
+
+            // Плавный переход к ближайшему затмению или выбранной дате
+            if (state.targetSimDays !== null) {
+                const diff = state.targetSimDays - state.simDays;
+                const threshold = state.isRewindingDate ? Math.max(0.5, Math.abs(diff) * 0.005) : 0.2;
+                if (Math.abs(diff) < threshold) {
+                    state.simDays = state.targetSimDays;
+                    state.targetSimDays = null;
+                    state.isRewindingDate = false;
+                } else {
+                    const speedFactor = state.isRewindingDate ? 7.5 : 6.0;
+                    state.simDays += diff * Math.min(1, dt * speedFactor);
+                }
+            } else if (state.isPlaying) {
+                state.simDays += state.speedDaysPerSec * dt;
+            }
+
+            const w = wrapper.clientWidth;
+            const h = wrapper.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            const m = computeMechanics(state.simDays);
+
+            if (state.viewMode === 'front') {
+                renderFrontPanel(w, h, m);
+            } else if (state.viewMode === 'back') {
+                renderBackPanel(w, h, m);
+            } else {
+                renderXrayMechanism(w, h, m);
+            }
+
+            updateTelemetry(m);
+            requestAnimationFrame(animate);
+        }
+
+        /**
+         * ОБРАБОТЧИКИ УПРАВЛЕНИЯ И ИНТЕРАКТИВНОЙ РУКОЯТКИ
+         */
+        // Переключение вкладок
+        const modeMeta = {
+            front: {
+                title: 'Передняя панель: Зодиак, Солнце, Луна и 5 планет',
+                badge: 'Ось b1 → Коаксиальные трубки',
+                desc: 'Внешнее кольцо — 365-дневный египетский календарь (подвижное для учёта високосных лет), внутреннее — 12 знаков Зодиака. Стрелки показывают долготу Солнца, Луны (с вращающимся шариком фаз) и пяти планет на эпициклах.',
+                xray: false
+            },
+            back: {
+                title: 'Задняя панель: Спирали Метона, Сароса и Олимпиады',
+                badge: 'Редукторы 235/19 и 223/19',
+                desc: 'Верхняя 5-витковая спираль отображает 19-летний Метонов календарный цикл и 4-летний цикл Олимпийских игр. Нижняя 4-витковая спираль Сароса предсказывает солнечные (Η) и лунные (Σ) затмения.',
+                xray: false
+            },
+            xray: {
+                title: 'Кинематический рентген: Бронзовые передачи и Pin-and-Slot',
+                badge: '37 зубчатых колёс • Треугольный профиль',
+                desc: 'Вращение боковой рукоятки через коронную шестерню a1 приводит в движение главное колесо b1, эпициклы планет, понижающие редукторы спиралей и эксцентриковый узел Pin-and-Slot для переменной скорости Луны.',
+                xray: true
+            }
+        };
+
+        document.querySelectorAll('#view-tabs .tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#view-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const mode = btn.dataset.mode;
+                state.viewMode = mode;
+
+                document.getElementById('view-title').textContent = modeMeta[mode].title;
+                document.getElementById('gear-ratio-badge').textContent = modeMeta[mode].badge;
+                document.getElementById('view-description').textContent = modeMeta[mode].desc;
+                document.getElementById('xray-legend').classList.toggle('hidden', !modeMeta[mode].xray);
+            });
+        });
+
+        // Кнопка Play / Pause
+        const btnPlay = document.getElementById('btn-play-pause');
+        function setPlaying(val) {
+            state.isPlaying = val;
+            document.getElementById('play-icon').textContent = val ? '⏸' : '▶';
+            document.getElementById('play-text').textContent = val ? 'Пауза' : 'Запустить привод';
+        }
+        btnPlay.addEventListener('click', () => {
+            state.targetSimDays = null;
+            state.isRewindingDate = false;
+            setPlaying(!state.isPlaying);
+        });
+
+        // Сброс
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            setPlaying(false);
+            syncDateInputs(-177, 5, 12);
+            applyTargetSimDays(0, document.getElementById('chk-smooth-rewind').checked);
+        });
+
+        /**
+         * УПРАВЛЕНИЕ УСТАНОВКОЙ ПРОИЗВОЛЬНОЙ ДАТЫ И ИСТОРИЧЕСКИХ ПРЕСЕТОВ
+         */
+        function syncDateInputs(yearAstro, month, day) {
+            document.getElementById('input-day').value = day;
+            document.getElementById('input-month').value = String(month);
+            if (yearAstro <= 0) {
+                document.getElementById('input-year').value = Math.abs(yearAstro - 1);
+                document.getElementById('input-era').value = 'BCE';
+            } else {
+                document.getElementById('input-year').value = yearAstro;
+                document.getElementById('input-era').value = 'CE';
+            }
+        }
+
+        function applyTargetSimDays(newSimDays, smooth) {
+            setPlaying(false);
+            if (smooth) {
+                state.isRewindingDate = true;
+                state.targetSimDays = newSimDays;
+            } else {
+                state.targetSimDays = null;
+                state.isRewindingDate = false;
+                state.simDays = newSimDays;
+            }
+        }
+
+        function setCalendarDate(day, month, yearInput, era, smooth) {
+            const safeDay = Math.max(1, Math.min(31, parseInt(day, 10) || 1));
+            const safeMonth = Math.max(1, Math.min(12, parseInt(month, 10) || 1));
+            const safeYear = Math.max(1, Math.min(9999, parseInt(yearInput, 10) || 1));
+            // Перевод исторического года до н.э. в астрономический (1 г. до н.э. = 0, 178 г. до н.э. = -177)
+            const yearAstro = era === 'BCE' ? -(safeYear - 1) : safeYear;
+            const targetJDN = calendarToJDN(yearAstro, safeMonth, safeDay);
+            const newSimDays = targetJDN - EPOCH_JDN;
+            applyTargetSimDays(newSimDays, smooth);
+        }
+
+        document.getElementById('btn-apply-date').addEventListener('click', () => {
+            const d = document.getElementById('input-day').value;
+            const m = document.getElementById('input-month').value;
+            const y = document.getElementById('input-year').value;
+            const era = document.getElementById('input-era').value;
+            const smooth = document.getElementById('chk-smooth-rewind').checked;
+            setCalendarDate(d, m, y, era, smooth);
+        });
+
+        // Кнопка «Сегодня (2026)»
+        document.getElementById('btn-today').addEventListener('click', () => {
+            const now = new Date();
+            const d = now.getDate();
+            const m = now.getMonth() + 1;
+            const y = now.getFullYear();
+            syncDateInputs(y, m, d);
+            const smooth = document.getElementById('chk-smooth-rewind').checked;
+            setCalendarDate(d, m, y, 'CE', smooth);
+        });
+
+        // Исторические пресеты
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const d = parseInt(btn.dataset.d, 10);
+                const m = parseInt(btn.dataset.m, 10);
+                const y = parseInt(btn.dataset.y, 10);
+                const era = btn.dataset.era;
+                const yearAstro = era === 'BCE' ? -(y - 1) : y;
+                syncDateInputs(yearAstro, m, d);
+                const smooth = document.getElementById('chk-smooth-rewind').checked;
+                setCalendarDate(d, m, y, era, smooth);
+            });
+        });
+
+        // Слайдер скорости
+        const speedSlider = document.getElementById('speed-slider');
+        speedSlider.addEventListener('input', (e) => {
+            state.speedDaysPerSec = Number(e.target.value);
+            document.getElementById('speed-label').textContent = `${state.speedDaysPerSec} дн/сек`;
+        });
+
+        // Кнопки дискретных шагов (+1 день, +1 лунный месяц, +1 год)
+        document.querySelectorAll('.step-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setPlaying(false);
+                const step = parseFloat(btn.dataset.step);
+                state.targetSimDays = (state.targetSimDays ?? state.simDays) + step;
+            });
+        });
+
+        // Кнопка «Перейти к ближайшему затмению»
+        document.getElementById('btn-next-eclipse').addEventListener('click', () => {
+            setPlaying(false);
+            state.isRewindingDate = false;
+            const currentSarosProgress = (((state.simDays / CONSTANTS.SAROS_DAYS) % 1) + 1) % 1;
+            const currentMonth = currentSarosProgress * 223;
+
+            // Ищем ближайший будущий глиф затмения
+            let minDeltaMonths = 223;
+            for (const gl of CONSTANTS.SAROS_ECLIPSES) {
+                let delta = gl.month - currentMonth;
+                if (delta <= 0.6) delta += 223;
+                if (delta < minDeltaMonths) {
+                    minDeltaMonths = delta;
+                }
+            }
+            const deltaDays = (minDeltaMonths / 223) * CONSTANTS.SAROS_DAYS;
+            state.targetSimDays = state.simDays + deltaDays;
+        });
+
+        // Интерактивное вращение боковой рукоятки мышью и касанием (Touch)
+        const crankContainer = document.getElementById('crank-container');
+        let isDraggingCrank = false;
+        let lastCrankAngle = null;
+
+        function getPointerAngle(clientX, clientY) {
+            const rect = crankContainer.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            return Math.atan2(clientY - cy, clientX - cx);
+        }
+
+        function handleCrankMove(clientX, clientY) {
+            if (!isDraggingCrank) return;
+            const angle = getPointerAngle(clientX, clientY);
+            if (lastCrankAngle !== null) {
+                let delta = angle - lastCrankAngle;
+                if (delta > Math.PI) delta -= Math.PI * 2;
+                if (delta < -Math.PI) delta += Math.PI * 2;
+                // 1 оборот рукоятки = ~73 дня (5 оборотов в год)
+                state.simDays += (delta / (Math.PI * 2)) * (CONSTANTS.TROPICAL_YEAR / 5);
+            }
+            lastCrankAngle = angle;
+        }
+
+        crankContainer.addEventListener('mousedown', (e) => {
+            isDraggingCrank = true;
+            setPlaying(false);
+            state.targetSimDays = null;
+            lastCrankAngle = getPointerAngle(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => handleCrankMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', () => { isDraggingCrank = false; lastCrankAngle = null; });
+
+        crankContainer.addEventListener('touchstart', (e) => {
+            isDraggingCrank = true;
+            setPlaying(false);
+            state.targetSimDays = null;
+            const t = e.touches[0];
+            lastCrankAngle = getPointerAngle(t.clientX, t.clientY);
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+            if (!isDraggingCrank) return;
+            const t = e.touches[0];
+            handleCrankMove(t.clientX, t.clientY);
+        }, { passive: true });
+        window.addEventListener('touchend', () => { isDraggingCrank = false; lastCrankAngle = null; });
+
+        // Запуск главного цикла
+        window.onload = () => {
+            resizeCanvas();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
